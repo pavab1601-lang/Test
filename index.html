@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>កងបូកលេខ STEAM</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Khmer','Khmer OS',sans-serif;background:linear-gradient(160deg,#e0f4ff,#fff3d6);min-height:100vh;color:#233}
+header{text-align:center;padding:14px 10px 4px}
+h1{margin:0;font-size:2rem;color:#e8590c}
+.sub{font-size:.95rem;color:#555}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px}
+.bar button{font:inherit;font-weight:700;padding:8px 18px;border-radius:30px;border:3px solid #4dabf7;background:#fff;cursor:pointer}
+.bar button.on{background:#4dabf7;color:#fff}
+.stats{display:flex;justify-content:center;gap:20px;font-weight:700;font-size:1.2rem}
+.wheels{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin:12px}
+.wbox{position:relative;width:min(42vw,280px);aspect-ratio:1}
+.wbox canvas{width:100%;height:100%;border-radius:50%;border:8px solid #fab005;box-shadow:0 6px 16px #0003;transition:transform 4s cubic-bezier(.15,.7,.15,1)}
+.ptr{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:2rem;color:#e03131;z-index:2;line-height:1}
+.panel{max-width:520px;margin:0 auto 20px;text-align:center;padding:0 12px}
+#spin{font:inherit;font-size:1.4rem;font-weight:900;padding:12px 36px;border:none;border-radius:40px;background:#f03e3e;color:#fff;cursor:pointer;box-shadow:0 5px #a61e1e}
+#spin:disabled{opacity:.5}
+#q{font-size:2.6rem;font-weight:900;margin:14px 0;min-height:3.4rem}
+#ans{font:inherit;font-size:2rem;width:150px;text-align:center;border:4px solid #51cf66;border-radius:14px;padding:4px}
+#chk{font:inherit;font-size:1.3rem;font-weight:700;padding:10px 24px;margin-left:8px;border:none;border-radius:14px;background:#40c057;color:#fff;cursor:pointer}
+#msg{font-size:1.5rem;font-weight:700;min-height:2.2rem;margin-top:10px}
+#vis{font-size:1.5rem;min-height:2rem;word-break:break-all}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>🎡 កងបូកលេខ</h1>
+<div class="sub">STEAM · គណិតវិទ្យា ថ្នាក់ទី១ ដល់ទី៣</div>
+</header>
+<div class="bar" id="grades"></div>
+<div class="stats"><span>⭐ ពិន្ទុ: <b id="score">0</b></span><span>🔥 ត្រូវជាប់គ្នា: <b id="streak">0</b></span></div>
+<div class="wheels">
+<div class="wbox"><div class="ptr">▼</div><canvas id="w1" width="500" height="500"></canvas></div>
+<div class="wbox"><div class="ptr">▼</div><canvas id="w2" width="500" height="500"></canvas></div>
+</div>
+<div class="panel">
+<button id="spin">បង្វិលកង!</button>
+<div id="q"></div>
+<div id="vis"></div>
+<div id="work" class="hide">
+<input id="ans" type="number" inputmode="numeric" placeholder="?">
+<button id="chk">ពិនិត្យ</button>
+</div>
+<div id="msg"></div>
+</div>
+<script>
+const GRADES={
+ 1:{name:'ថ្នាក់ទី១ (ដល់ ២០)',vals:[1,2,3,4,5,6,7,8,9,10]},
+ 2:{name:'ថ្នាក់ទី២ (ដល់ ១០០)',vals:[10,15,20,25,30,35,40,45,50,12,27,38]},
+ 3:{name:'ថ្នាក់ទី៣ (ដល់ ១០០០)',vals:[100,150,200,250,300,350,400,450,500,125,275,380]}
+};
+const COL=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dabf7','#9775fa','#f783ac','#38d9a9'];
+const kh=n=>String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]);
+let grade=1,score=0,streak=0,A=0,B=0,rot=[0,0],busy=false,ready=false;
+const $=id=>document.getElementById(id);
+function draw(c,vals){
+ const x=c.getContext('2d'),r=250,seg=2*Math.PI/vals.length;
+ x.clearRect(0,0,500,500);
+ vals.forEach((v,i)=>{
+  x.beginPath();x.moveTo(r,r);x.arc(r,r,r,-Math.PI/2+i*seg,-Math.PI/2+(i+1)*seg);
+  x.fillStyle=COL[i%COL.length];x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+  x.save();x.translate(r,r);x.rotate(-Math.PI/2+(i+.5)*seg);
+  x.fillStyle='#fff';x.strokeStyle='#0005';x.lineWidth=4;x.font='900 '+(vals.length>10?34:42)+'px "Noto Sans Khmer",sans-serif';
+  x.textAlign='right';x.textBaseline='middle';
+  x.strokeText(kh(v),r-24,0);x.fillText(kh(v),r-24,0);x.restore();
+ });
+}
+function setGrade(g){
+ grade=g;
+ [...$('grades').children].forEach((b,i)=>b.classList.toggle('on',i+1==g));
+ const v=GRADES[g].vals;draw($('w1'),v);draw($('w2'),v);
+ $('q').textContent='';$('vis').textContent='';$('msg').textContent='';$('work').classList.add('hide');ready=false;
+}
+for(let g=1;g<=3;g++){const b=document.createElement('button');b.textContent=GRADES[g].name;b.onclick=()=>setGrade(g);$('grades').appendChild(b);}
+function spinOne(id,k){
+ const v=GRADES[grade].vals,idx=Math.floor(Math.random()*v.length),seg=360/v.length;
+ const cur=rot[k]%360;
+ rot[k]+= 360*5 + ((-(idx+.5)*seg - cur)%360+360)%360;
+ $(id).style.transform=`rotate(${rot[k]}deg)`;
+ return v[idx];
+}
+$('spin').onclick=()=>{
+ if(busy)return;busy=true;$('spin').disabled=true;
+ $('msg').textContent='';$('q').textContent='🎡 ...';$('vis').textContent='';$('work').classList.add('hide');
+ A=spinOne('w1',0);B=spinOne('w2',1);
+ setTimeout(()=>{
+  $('q').textContent=`${kh(A)} + ${kh(B)} = ?`;
+  if(grade==1)$('vis').textContent='🍎'.repeat(A)+' ➕ '+'🍌'.repeat(B);
+  $('work').classList.remove('hide');$('ans').value='';$('ans').focus();
+  busy=false;$('spin').disabled=false;ready=true;
+ },4100);
+};
+function check(){
+ if(!ready)return;
+ const a=$('ans').value;if(a==='')return;
+ if(+a===A+B){
+  score+=10;streak++;ready=false;
+  $('msg').style.color='#2b8a3e';
+  $('msg').textContent='🎉 ពូកែណាស់! ត្រូវហើយ! '+(streak>=3?'🏆':'');
+  $('work').classList.add('hide');
+ }else{
+  streak=0;$('msg').style.color='#e03131';$('msg').textContent='😊 ព្យាយាមម្តងទៀត!';
+ }
+ $('score').textContent=kh(score);$('streak').textContent=kh(streak);
+}
+$('chk').onclick=check;
+$('ans').onkeydown=e=>{if(e.key==='Enter')check()};
+$('score').textContent='០';$('streak').textContent='០';
+setGrade(1);
+</script>
+</body>
+</html>
