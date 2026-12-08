@@ -36,6 +36,7 @@ h1{margin:0;font-size:2rem;color:#e8590c}
 <div class="sub">STEAM · គណិតវិទ្យា ថ្នាក់ទី១ ដល់ទី៣</div>
 </header>
 <div class="bar" id="grades"></div>
+<div class="bar" id="ops"></div>
 <div class="stats"><span>⭐ ពិន្ទុ: <b id="score">0</b></span><span>🔥 ត្រូវជាប់គ្នា: <b id="streak">0</b></span></div>
 <div class="wheels">
 <div class="wbox"><div class="ptr">▼</div><canvas id="w1" width="500" height="500"></canvas></div>
@@ -57,9 +58,13 @@ const GRADES={
  2:{name:'ថ្នាក់ទី២ (ដល់ ១០០)',vals:[10,15,20,25,30,35,40,45,50,12,27,38]},
  3:{name:'ថ្នាក់ទី៣ (ដល់ ១០០០)',vals:[100,150,200,250,300,350,400,450,500,125,275,380]}
 };
+const OPS={add:{s:'+',n:'បូក'},sub:{s:'−',n:'ដក'},mul:{s:'×',n:'គុណ'},div:{s:'÷',n:'ចែក'}};
+const MV={1:[1,2,3,4,5,6,7,8,9,10].slice(0,5),2:[1,2,3,4,5,6,7,8,9,10],3:[2,3,4,5,6,7,8,9,10,11,12]};
+let op='add';
+const valsOf=()=>(op=='mul'||op=='div')?MV[grade]:GRADES[grade].vals;
 const COL=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dabf7','#9775fa','#f783ac','#38d9a9'];
 const kh=n=>String(n).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]);
-let grade=1,score=0,streak=0,A=0,B=0,rot=[0,0],busy=false,ready=false;
+let ANS=0,grade=1,score=0,streak=0,A=0,B=0,rot=[0,0],busy=false,ready=false;
 const $=id=>document.getElementById(id);
 function draw(c,vals){
  const x=c.getContext('2d'),r=250,seg=2*Math.PI/vals.length;
@@ -73,15 +78,18 @@ function draw(c,vals){
   x.strokeText(kh(v),r-24,0);x.fillText(kh(v),r-24,0);x.restore();
  });
 }
+function drawAll(){const v=valsOf();draw($('w1'),v);draw($('w2'),v);}
+function setOp(o){op=o;[...$('ops').children].forEach(b=>b.classList.toggle('on',b.dataset.o==o));setGrade(grade);}
 function setGrade(g){
  grade=g;
  [...$('grades').children].forEach((b,i)=>b.classList.toggle('on',i+1==g));
- const v=GRADES[g].vals;draw($('w1'),v);draw($('w2'),v);
+ drawAll();
  $('q').textContent='';$('vis').textContent='';$('msg').textContent='';$('work').classList.add('hide');ready=false;
 }
+for(const o in OPS){const b=document.createElement('button');b.textContent=OPS[o].s+' '+OPS[o].n;b.dataset.o=o;b.onclick=()=>setOp(o);$('ops').appendChild(b);}
 for(let g=1;g<=3;g++){const b=document.createElement('button');b.textContent=GRADES[g].name;b.onclick=()=>setGrade(g);$('grades').appendChild(b);}
 function spinOne(id,k){
- const v=GRADES[grade].vals,idx=Math.floor(Math.random()*v.length),seg=360/v.length;
+ const v=valsOf(),idx=Math.floor(Math.random()*v.length),seg=360/v.length;
  const cur=rot[k]%360;
  rot[k]+= 360*5 + ((-(idx+.5)*seg - cur)%360+360)%360;
  $(id).style.transform=`rotate(${rot[k]}deg)`;
@@ -92,8 +100,8 @@ $('spin').onclick=()=>{
  $('msg').textContent='';$('q').textContent='🎡 ...';$('vis').textContent='';$('work').classList.add('hide');
  A=spinOne('w1',0);B=spinOne('w2',1);
  setTimeout(()=>{
-  $('q').textContent=`${kh(A)} + ${kh(B)} = ?`;
-  if(grade==1)$('vis').textContent='🍎'.repeat(A)+' ➕ '+'🍌'.repeat(B);
+  let X=A,Y=B;ANS=A+B;if(op=='sub'){X=Math.max(A,B);Y=Math.min(A,B);ANS=X-Y;}else if(op=='mul'){ANS=A*B;}else if(op=='div'){X=A*B;Y=A;ANS=B;}$('q').textContent=`${kh(X)} ${OPS[op].s} ${kh(Y)} = ?`;
+  if(grade==1&&op=='add')$('vis').textContent='🍎'.repeat(A)+' ➕ '+'🍌'.repeat(B);else if(grade==1&&op=='sub')$('vis').textContent='🍎'.repeat(X)+' ➖ '+'🍎'.repeat(Y);
   $('work').classList.remove('hide');$('ans').value='';$('ans').focus();
   busy=false;$('spin').disabled=false;ready=true;
  },4100);
@@ -101,7 +109,7 @@ $('spin').onclick=()=>{
 function check(){
  if(!ready)return;
  const a=$('ans').value;if(a==='')return;
- if(+a===A+B){
+ if(+a===ANS){
   score+=10;streak++;ready=false;
   $('msg').style.color='#2b8a3e';
   $('msg').textContent='🎉 ពូកែណាស់! ត្រូវហើយ! '+(streak>=3?'🏆':'');
@@ -114,7 +122,7 @@ function check(){
 $('chk').onclick=check;
 $('ans').onkeydown=e=>{if(e.key==='Enter')check()};
 $('score').textContent='០';$('streak').textContent='០';
-setGrade(1);
+setOp('add');
 </script>
 </body>
 </html>
