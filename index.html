@@ -9354,8 +9354,8 @@ function doGet(e) {
             const personCard = (type, idx, m, o = {}) => `
                 <div onclick="openCccMemberModal('${type}', ${idx})" class="ccc-person cursor-pointer select-none flex flex-col items-center text-center" style="width:${o.w || '128px'}">
                     ${photoBox(m.photo, o.icon || 'fa-user', o.pw || 92, o.ph || 116)}
-                    <p class="font-moul text-[12px] leading-snug text-blue-700 mt-1.5 w-full break-words">${escapeHtml(m.name || '................')}</p>
-                    <p class="font-bold text-[11px] leading-snug text-slate-900 mt-0.5 w-full">${escapeHtml(m.role || '')}</p>
+                    <p class="font-moul text-[12px] leading-snug text-blue-700 mt-1.5 w-full break-words" style="${o.nameMinH ? 'min-height:' + o.nameMinH + ';' : ''}">${escapeHtml(m.name || '................')}</p>
+                    <p class="font-bold text-[11px] leading-snug text-slate-900 mt-0.5 w-full" style="${o.roleMinH ? 'min-height:' + o.roleMinH + ';' : ''}">${escapeHtml(m.role || '')}</p>
                 </div>`;
             const downArrow = `
                 <svg width="18" height="22" viewBox="0 0 18 22" class="block shrink-0">
@@ -9389,7 +9389,7 @@ function doGet(e) {
                     <div class="w-full flex"><div style="height:4px;background:${LINE};${barStyle}"></div></div>
                     ${downArrow}
                     <div class="mt-0.5 flex justify-center w-full px-0.5">
-                        ${personCard('member', idx, m, { w: '100%', pw: 86, ph: 108, icon: 'fa-child-reaching' })}
+                        ${personCard('member', idx, m, { w: '100%', pw: 86, ph: 108, icon: 'fa-child-reaching', nameMinH: '22px', roleMinH: '48px' })}
                     </div>
                     <div class="w-full mt-2 px-1">
                         <div class="w-full bg-emerald-50/80 border border-emerald-300 rounded-lg p-1.5 space-y-1">
