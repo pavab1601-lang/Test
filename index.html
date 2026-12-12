@@ -10704,9 +10704,29 @@ function doGet(e) {
                 }
 
                 const skipRegex = /^(ល\.រ|សរុប|នាមត្រកូល|គោត្តនាម|បញ្ជី|ថ្នាក់|ឆ្នាំសិក្សា|សាលា|នាយក|គ្រូបន្ទុក|ថ្ងៃ|ធ្វើនៅ|បានឃើញ)|^(ស្រី|ប្រុស)$/;
-                const parsedStudents = [];
+                // Preferred fixed layout: "នាមត្រកូល និងនាម" is in column B, starting from row 10 (B10) downward
+                const fixedStudents = [];
+                {
+                    let fixedGenderCol = -1;
+                    for (let i = 0; i < Math.min(rows.length, 10) && fixedGenderCol < 0; i++) {
+                        fixedGenderCol = (rows[i] || []).findIndex(c => { const t = String(c || '').trim(); return t.includes('ភេទ') || /^(gender|sex)$/i.test(t); });
+                    }
+                    for (let r = 9; r < rows.length; r++) {
+                        const row = rows[r];
+                        if (!row) continue;
+                        const nm = String(row[1] ?? '').replace(/\s+/g, ' ').trim();
+                        if (!nm || nm.length < 2) continue;
+                        if (/^[\d០-៩.\-\s]+$/.test(nm)) continue;
+                        if (skipRegex.test(nm)) continue;
+                        const rg = fixedGenderCol >= 0 ? String(row[fixedGenderCol] ?? '').trim() : '';
+                        const gd = (rg.includes('ស្រី') || /^f(emale)?$/i.test(rg) || rg === 'ស') ? 'ស្រី'
+                            : ((rg.includes('ប្រុស') || /^m(ale)?$/i.test(rg) || rg === 'ប') ? 'ប្រុស' : '');
+                        fixedStudents.push({ name: nm, gender: gd });
+                    }
+                }
+                const parsedStudents = [...fixedStudents];
 
-                for (let r = headerIdx + 1; r < rows.length; r++) {
+                for (let r = headerIdx + 1; !fixedStudents.length && r < rows.length; r++) {
                     const row = rows[r];
                     if (!row || !row.length) continue;
 
