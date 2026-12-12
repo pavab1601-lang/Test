@@ -3000,6 +3000,10 @@
                         <i class="fa-solid fa-qrcode"></i> បង្កើត QR Code &amp; លីងបោះឆ្នោត
                     </button>
 
+                    <!-- Download Student List Excel Template -->
+                    <button type="button" onclick="downloadCccStudentTemplate()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-400 text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm" title="ទាញយកគំរូ Excel បញ្ជីសិស្ស (ឈ្មោះសិស្សក្នុងជួរ B ចាប់ពី B10)">
+                        <i class="fa-solid fa-download"></i> ទាញយកគំរូ Excel
+                    </button>
                     <!-- Upload Student List Excel per Class -->
                     <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm cursor-pointer" title="Upload បញ្ជីសិស្ស Excel សម្រាប់ថ្នាក់នេះ">
                         <i class="fa-solid fa-file-excel"></i> Upload បញ្ជីសិស្ស Excel
@@ -10629,6 +10633,53 @@ function doGet(e) {
             }
         }
 
+        // ==================== EXCEL HELPERS FOR CCC STUDENT LIST ====================
+        function normalizeSheetRangeFromA1(ws) {
+            if (!ws || !window.XLSX) return;
+            let maxR = 0, maxC = 0;
+            Object.keys(ws).forEach(k => {
+                if (k[0] === '!') return;
+                const a = XLSX.utils.decode_cell(k);
+                if (a.r > maxR) maxR = a.r;
+                if (a.c > maxC) maxC = a.c;
+            });
+            ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+        }
+
+        function downloadCccStudentTemplate() {
+            if (!window.XLSX) {
+                showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error');
+                return;
+            }
+            const school = (typeof schoolConfig !== 'undefined' && schoolConfig && schoolConfig.school) ? schoolConfig.school : 'សាលាបឋមសិក្សា ..................';
+            const cls = (typeof activeCccClass !== 'undefined' && activeCccClass) ? activeCccClass : '................';
+            const header = ['ល.រ', 'នាមត្រកូល និងនាម', 'ភេទ', 'ថ្ងៃខែឆ្នាំកំណើត', 'អាយុ', 'ទីកន្លែងកំណើត', 'ឈ្មោះឪពុក', 'មុខរបរ', 'ឈ្មោះម្តាយ', 'មុខរបរ', 'លំនៅដ្ឋាន', 'ក្រុមជនជាតិ', 'ពិការភាព', 'សេចក្តីផ្សេងៗ'];
+            const sample = [
+                [1, 'សុខ សុវណ្ណា', 'ស្រី', '02/03/2017', 9, 'ភូមិ ..., ឃុំ ..., ស្រុក ..., ខេត្ត ...', 'ឈ្មោះឪពុក', 'កសិករ', 'ឈ្មោះម្តាយ', 'កសិករ', 'ភូមិ ..., ឃុំ ..., ស្រុក ..., ខេត្ត ...', 'ខ្មែរ', 'មិនមាន', ''],
+                [2, 'ចាន់ វិចិត្រ', 'ប្រុស', '09/01/2018', 8, 'ភូមិ ..., ឃុំ ..., ស្រុក ..., ខេត្ត ...', 'ឈ្មោះឪពុក', 'កសិករ', 'ឈ្មោះម្តាយ', 'លក់ដូរ', 'ភូមិ ..., ឃុំ ..., ស្រុក ..., ខេត្ត ...', 'ខ្មែរ', 'មិនមាន', ''],
+                [3, 'គឹម ស្រីនាង', 'ស្រី', '18/11/2017', 9, 'ភូមិ ..., ឃុំ ..., ស្រុក ..., ខេត្ត ...', 'ឈ្មោះឪពុក', 'គ្រូបង្រៀន', 'ឈ្មោះម្តាយ', 'កសិករ', 'ភូមិ ..., ឃុំ ..., ស្រុក ..., ខេត្ត ...', 'ខ្មែរ', 'មិនមាន', '']
+            ];
+            const aoa = [
+                ['ព្រះរាជាណាចក្រកម្ពុជា'],
+                ['ជាតិ   សាសនា   ព្រះមហាក្សត្រ'],
+                ['មន្ទីរអប់រំ យុវជន និងកីឡា រាជធានី/ខេត្ត ..................'],
+                ['ការិយាល័យអប់រំ យុវជន និងកីឡារដ្ឋបាលក្រុង/ស្រុក/ខណ្ឌ ..................'],
+                [school],
+                ['បញ្ជីសិស្ស'],
+                ['ថ្នាក់: ' + cls],
+                ['សិស្សសរុប: ... នាក់', '', '', '', '', '', '', 'ស្រី: ... នាក់'],
+                header,
+                ...sample
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = [0, 1, 2, 3, 4, 5, 6].map(r => ({ s: { r, c: 0 }, e: { r, c: 13 } }))
+                .concat([{ s: { r: 7, c: 0 }, e: { r: 7, c: 6 } }, { s: { r: 7, c: 7 }, e: { r: 7, c: 13 } }]);
+            ws['!cols'] = [6, 26, 7, 16, 7, 34, 20, 14, 20, 14, 34, 14, 16, 18].map(w => ({ wch: w }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'បញ្ជីសិស្ស');
+            XLSX.writeFile(wb, 'គំរូបញ្ជីសិស្ស.xlsx');
+            showToast('បានទាញយកគំរូ Excel ជោគជ័យ! សូមវាយឈ្មោះសិស្សក្នុងជួរ B ចាប់ពី B10 ចុះក្រោម។', 'success');
+        }
         async function handleCccStudentExcelUpload(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
@@ -10641,6 +10692,8 @@ function doGet(e) {
                 const buf = await file.arrayBuffer();
                 const wb = XLSX.read(buf, { type: 'array' });
                 const sheet = wb.Sheets[wb.SheetNames[0]];
+                // Some Excel files carry a wrong <dimension> (e.g. L1:N59), which shifts columns. Rebuild the range from the real cells, always starting at A1.
+                normalizeSheetRangeFromA1(sheet);
                 const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
                 if (!rows.length) {
                     showToast('ឯកសារ Excel នេះមិនមានទិន្នន័យទេ!', 'error');
