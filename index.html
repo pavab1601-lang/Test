@@ -6710,12 +6710,61 @@ function doGet(e) {
             saveLocalCache();
         }
 
+        function getDutyStaffSortKey(staff) {
+            const tier = inferTierFromRole(staff.role, staff.tier);
+            if (tier === 'director') return 1000;
+            if (tier === 'deputy') return 2000;
+            if (tier === 'support') {
+                const r = String(staff.role || '');
+                let supRank = 5;
+                if (r.includes('បណ្ណារក្ស')) supRank = 1;
+                else if (r.includes('លេខាធិការ')) supRank = 2;
+                else if (r.includes('អប់រំក្រៅប្រព័ន្ធ')) supRank = 3;
+                else if (r.includes('ហេរញ្ញិក')) supRank = 4;
+                return 3000 + supRank * 10;
+            }
+
+            // Teachers: Pre-K (0) -> Grade 1..6 sorted by class/section, inactive/unassigned last
+            const sectionOrder = { 'ក': 1, 'ខ': 2, 'គ': 3, 'ឃ': 4, 'ង': 5, 'ច': 6, 'a': 1, 'b': 2, 'c': 3, 'd': 4 };
+            const parseTeacherClass = (rawText, requirePrefix) => {
+                const txt = normalizeDigitsForSearch(rawText);
+                if (!txt) return null;
+                let gradeNum = null;
+                if (txt.includes('មត្តេយ្យ') || txt.includes('មតេយ្យ')) {
+                    gradeNum = 0;
+                } else {
+                    const gm = requirePrefix
+                        ? txt.match(/(?:ទី|ថ្នាក់|ប\.រ\s*ទី)\s*([1-6])/)
+                        : txt.match(/(?:ទី\s*|ថ្នាក់\s*|ប\.រ\s*ទី\s*)?([1-6])/);
+                    if (gm) gradeNum = parseInt(gm[1], 10);
+                }
+                if (gradeNum === null) return null;
+                let secNum = 99;
+                const sm = txt.match(/[1-6]\s*\(?\s*([កខគឃងចa-d])/);
+                if (sm && sectionOrder[sm[1]]) secNum = sectionOrder[sm[1]];
+                return { gradeNum, secNum };
+            };
+
+            const parsed =
+                parseTeacherClass(staff.className, false) ||
+                parseTeacherClass(staff.shift2Class, false) ||
+                parseTeacherClass(staff.notes, true) ||
+                { gradeNum: 99, secNum: 99 };
+
+            const inactivePenalty = (staff.status && staff.status !== 'បំរើការងារ') ? 10000 : 0;
+            return 10000 + inactivePenalty + parsed.gradeNum * 100 + parsed.secNum;
+        }
+
         function renderDutyTable() {
             const tbody = document.getElementById('dutyTableBody');
-            const totalRows = Math.max(staffList.length, 14);
+            const sortedStaff = staffList
+                .map((staff, originalIdx) => ({ staff, originalIdx, sortKey: getDutyStaffSortKey(staff) }))
+                .sort((a, b) => (a.sortKey - b.sortKey) || (a.originalIdx - b.originalIdx))
+                .map(item => item.staff);
+            const totalRows = Math.max(sortedStaff.length, 14);
             let html = '';
             for (let idx = 0; idx < totalRows; idx++) {
-                const s = staffList[idx];
+                const s = sortedStaff[idx];
                 if (!s) {
                     html += `
                         <tr onclick="openAddStaffModal()" class="h-8 bg-white/15 hover:bg-amber-100/70 cursor-pointer text-slate-900">
