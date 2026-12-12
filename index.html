@@ -336,7 +336,7 @@
             #staffModal, #headerEditModal, #sheetModal,
             #statsRowModal, #dutyEditModal, #healthMemberModal,
             #smcMemberModal, #smcVoteModal, #cmcMemberModal, #cmcVoteModal, #cmcNewClassModal,
-            #cccMemberModal, #cccVoteModal, #cccNewClassModal, #newYearModal, #yearSearchModal, #confirmModal {
+            #cccMemberModal, #cccVoteModal, #cccNewClassModal, #cccSubMemberModal, #cccAutoBranchModal, #newYearModal, #yearSearchModal, #confirmModal {
                 display: none !important;
             }
             main {
@@ -351,7 +351,7 @@
                 padding: 0 !important;
             }
             .overflow-x-auto { overflow: visible !important; padding: 0 !important; }
-            #bannerExportArea, #schoolStructBannerArea, #schoolStatsBannerArea, #dutyBannerArea, #healthBannerArea, #smcBannerArea, #smcMinutesArea, #smcDecisionArea, #cmcBannerArea, #cmcMinutesArea, #cmcDecisionArea, #cccBannerArea {
+            #bannerExportArea, #schoolStructBannerArea, #schoolStatsBannerArea, #dutyBannerArea, #healthBannerArea, #smcBannerArea, #smcMinutesArea, #smcDecisionArea, #cmcBannerArea, #cmcMinutesArea, #cmcDecisionArea, #cccBannerArea, #cccBranchesArea, #cccSchoolLevelArea {
                 margin: 0 auto !important;
                 box-shadow: none !important;
                 border-color: transparent !important;
@@ -431,9 +431,6 @@
                 </button>
                 <button onclick="switchTab('cmc')" id="tabBtn-cmc" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 text-blue-100 hover:bg-blue-800/70">
                     <i class="fa-solid fa-chalkboard-user"></i> រចនាសម្ព័ន្ធ គ.គ.ថ
-                </button>
-                <button type="button" onclick="switchTab('cmc'); openCmcVoteModal();" id="tabBtn-cmcVote" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white shadow" title="បោះឆ្នោត គ.គ.ថ">
-                    <i class="fa-solid fa-check-to-slot"></i> បោះឆ្នោត
                 </button>
                 <button onclick="switchTab('ccc')" id="tabBtn-ccc" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 text-blue-100 hover:bg-blue-800/70" title="រចនាសម្ព័ន្ធគណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ">
                     <i class="fa-solid fa-children"></i> គណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ
@@ -3003,6 +3000,18 @@
                         <i class="fa-solid fa-qrcode"></i> បង្កើត QR Code &amp; លីងបោះឆ្នោត
                     </button>
 
+                    <!-- Upload Student List Excel per Class -->
+                    <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm cursor-pointer" title="Upload បញ្ជីសិស្ស Excel សម្រាប់ថ្នាក់នេះ">
+                        <i class="fa-solid fa-file-excel"></i> Upload បញ្ជីសិស្ស Excel
+                        <input type="file" id="cccStudentExcelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleCccStudentExcelUpload(event)">
+                    </label>
+                    <button type="button" onclick="openCccAutoBranchModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm" title="បំពេញ និងបែងចែកសមាជិកចូល ៨ អនុសាខាដោយស្វ័យប្រវត្តិ">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Auto សមាជិក
+                    </button>
+                    <button type="button" id="cccAutoDistributeBtn" onclick="distributeCccStudentsToSubBranches()" class="hidden px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold transition flex items-center gap-1.5" title="ចែកសិស្សពី Excel ចូលអនុសាខាទាំង ៨ ផ្នែកដោយស្វ័យប្រវត្តិ">
+                        <i class="fa-solid fa-users-gear"></i> ចែកសិស្ស (<span id="cccStudentCountBadge">0</span> នាក់) ចូល ៨ ផ្នែក
+                    </button>
+
                     <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm cursor-pointer select-none">
                         <input type="checkbox" id="toggleLogoCheckCcc" checked="" onchange="toggleLogoVisibility(this.checked)" class="rounded text-blue-600">
                         <span>បង្ហាញ Logo សាលា</span>
@@ -3013,22 +3022,69 @@
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
-                    <button onclick="exportBannerImage('cccBannerArea', 'ក្រុមប្រឹក្សាកុមារ_' + activeCccClass)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <button onclick="exportActiveCccView()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-image"></i> ទាញយករូប PNG
                     </button>
-                    <button onclick="printBanner('cccBannerArea', 'tab-ccc')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <button onclick="printActiveCccView()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-print"></i> បោះពុម្ពរចនាសម្ព័ន្ធ
+                    </button>
+                </div>
+            </div>
+
+            <!-- CCC Sub-View Switcher: Photo Org Chart vs 8 Sub-Branches Formal Chart -->
+            <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="switchCccSubView('structure')" id="cccSubViewBtn-structure" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-sky-600 text-white shadow-sm">
+                        <i class="fa-solid fa-sitemap"></i> ១. រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារ (កាតរូបថត)
+                    </button>
+                    <button type="button" onclick="switchCccSubView('branches')" id="cccSubViewBtn-branches" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-100 hover:bg-sky-50 text-slate-700">
+                        <i class="fa-solid fa-diagram-project"></i> ២. ទម្រង់ ៨ អនុសាខា (ប្រធាន / អនុប្រធាន / សមាជិក)
+                    </button>
+                    <button type="button" onclick="switchCccSubView('schoolLevel')" id="cccSubViewBtn-schoolLevel" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-100 hover:bg-sky-50 text-slate-700">
+                        <i class="fa-solid fa-school"></i> ៣. រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀន
+                    </button>
+                </div>
+                <div id="cccBranchesLayoutControls" class="hidden flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-semibold text-slate-600">ប្លង់អនុសាខា៖</span>
+                    <button type="button" onclick="setCccBranchLayout('row8')" id="cccLayoutBtn-row8" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white">៨ សាខា ១ ជួរ (ដូចគំរូ)</button>
+                    <button type="button" onclick="setCccBranchLayout('grid4')" id="cccLayoutBtn-grid4" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">៤×២ ជួរ (A4)</button>
+                </div>
+                <div id="cccSchoolLevelControls" class="hidden flex flex-wrap items-center gap-1.5">
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="toggleCccSchMottoCheck" checked="" onchange="toggleCccSchoolVisibility('showMotto', this.checked)" class="rounded text-sky-600">
+                        <span>បង្ហាញបាវចនា</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="toggleCccSchEmblemCheck" checked="" onchange="toggleCccSchoolVisibility('showEmblem', this.checked)" class="rounded text-amber-600">
+                        <span>បង្ហាញឡូហ្គូក្រុមប្រឹក្សាកុមារ</span>
+                    </label>
+                    <label class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Upload រូបបាវចនា
+                        <input type="file" id="cccSchMottoUploadInput" accept="image/*" class="hidden" onchange="handleCccSchoolImageUpload('mottoImage', event)">
+                    </label>
+                    <button type="button" id="cccSchResetMottoBtn" onclick="resetCccSchoolImage('mottoImage')" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition flex items-center gap-1" title="ត្រឡប់ទៅរូបបាវចនាដើម">
+                        <i class="fa-solid fa-rotate-left"></i> រូបដើម
+                    </button>
+                    <label class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Upload ឡូហ្គូក្រុមប្រឹក្សាកុមារ
+                        <input type="file" id="cccSchEmblemUploadInput" accept="image/*" class="hidden" onchange="handleCccSchoolImageUpload('emblemImage', event)">
+                    </label>
+                    <button type="button" id="cccSchResetEmblemBtn" onclick="resetCccSchoolImage('emblemImage')" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition flex items-center gap-1" title="ត្រឡប់ទៅឡូហ្គូដើម">
+                        <i class="fa-solid fa-rotate-left"></i> ឡូហ្គូដើម
+                    </button>
+                    <button type="button" onclick="copyCurrentClassToCccSchoolLevel()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-copy"></i> ទាញឈ្មោះ &amp; រូបពីថ្នាក់បច្ចុប្បន្ន
                     </button>
                 </div>
             </div>
 
             <div class="no-print bg-sky-50 border border-sky-200 text-sky-900 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2">
                 <i class="fa-solid fa-pen-to-square text-sky-600"></i>
-                <span><strong>គន្លឹះ៖</strong> <strong>រាល់ចំណុចនីមួយៗក្នុងឯកសារនេះអាចកែតម្រូវដោយដៃបានទាំងអស់!</strong> ចុចផ្ទាល់លើចំណងជើង ឈ្មោះថ្នាក់ ឆ្នាំសិក្សា ឬហត្ថលេខាដើម្បីវាយកែ និងចុចលើកាតណាមួយដើម្បីកែឈ្មោះ តួនាទី ផ្នែកទទួលបន្ទុក ឬ Upload រូបថត។</span>
+                <span><strong>គន្លឹះ៖</strong> <strong>រាល់ចំណុចនីមួយៗក្នុងឯកសារនេះអាចកែតម្រូវដោយដៃបានទាំងអស់!</strong> ចុចប៊ូតុង <strong>«២. ទម្រង់ ៨ អនុសាខា»</strong> ដើម្បីមើលទម្រង់អនុសាខាទី១ ដល់ទី៨ និងចុច <strong>«Auto សមាជិក»</strong> ដើម្បីបំពេញសមាជិកដោយស្វ័យប្រវត្តិ។</span>
             </div>
 
-            <!-- Official Children's Council Structure Document (Based on ៤ខ ក្រុមប្រឹក្សាកុមារ.pdf) -->
-            <div class="overflow-x-auto pb-4">
+            <!-- SUB-VIEW 1: Official Children's Council Structure Document (Based on ៤ខ ក្រុមប្រឹក្សាកុមារ.pdf) -->
+            <div id="cccView-structure" class="overflow-x-auto pb-4">
                 <div id="cccBannerArea" class="ccc-doc-outer rounded-xl p-2 sm:p-3 min-w-[960px] max-w-[1200px] mx-auto">
                     <div class="ccc-doc-inner rounded-lg p-5 sm:p-8 space-y-5 relative overflow-hidden">
                         <!-- Corner Ornaments -->
@@ -3133,576 +3189,249 @@
                     </div>
                 </div>
             </div>
+
+            <!-- SUB-VIEW 2: ទម្រង់ ៨ អនុសាខា (អនុសាខាទី១ ដល់ អនុសាខាទី៨) -->
+            <div id="cccView-branches" class="hidden overflow-x-auto pb-4">
+                <div id="cccBranchesArea" class="bg-white rounded-xl border-2 border-slate-800 shadow-lg p-6 sm:p-8 min-w-[1160px] max-w-[1400px] mx-auto space-y-5 text-slate-900">
+                    <!-- Official Header -->
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="text-left space-y-0.5">
+                            <p id="cccBrOrgName" contenteditable="true" onblur="updateCccField('orgName', this.innerText)" class="cmc-editable font-moul text-xs sm:text-sm text-slate-900 px-1">ក្រុមប្រឹក្សាកុមារកម្ពុជា</p>
+                            <p id="cccBrSchoolName" contenteditable="true" onblur="updateCccField('schoolName', this.innerText)" class="cmc-editable font-moul text-xs sm:text-sm text-slate-900 px-1">សាលាបឋមសិក្សាតាលោ</p>
+                            <p id="cccBrClassName" contenteditable="true" onblur="updateCccField('classDisplay', this.innerText)" class="cmc-editable font-bold text-xs sm:text-sm text-red-700 px-1"></p>
+                        </div>
+                        <div class="text-center space-y-0.5 shrink-0">
+                            <p class="font-moul text-xs sm:text-sm text-slate-900">ព្រះរាជាណាចក្រកម្ពុជា</p>
+                            <p class="font-moul text-xs sm:text-sm text-slate-900">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
+                            <div class="flex items-center justify-center gap-1.5 text-slate-700 text-xs mt-0.5">
+                                <span class="w-10 h-0.5 bg-slate-700 rounded"></span>
+                                <i class="fa-solid fa-crown text-[10px]"></i>
+                                <span class="w-10 h-0.5 bg-slate-700 rounded"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Title -->
+                    <div class="text-center space-y-1">
+                        <h2 id="cccBrDocTitle" contenteditable="true" onblur="updateCccField('branchDocTitle', this.innerText)" class="cmc-editable font-moul text-base sm:text-xl text-slate-900 px-3 inline-block">រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារកម្ពុជា (៨ អនុសាខា)</h2>
+                        <div>
+                            <span id="cccBrAcademicYear" contenteditable="true" onblur="updateCccField('academicYear', this.innerText)" class="cmc-editable font-moul text-xs sm:text-sm text-slate-800 px-2 inline-block"></span>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic 8 Sub-Branches Hierarchy Tree (Matching image_cbbd3d.png) -->
+                    <div id="cccBranchesTreeContainer" class="w-full pt-2"></div>
+
+                    <!-- Signatures -->
+                    <div class="grid grid-cols-2 gap-6 pt-6 text-xs sm:text-sm text-center">
+                        <div class="space-y-1">
+                            <p id="cccBrSigLeftTop" contenteditable="true" onblur="updateCccField('sigLeftTop', this.innerText)" class="cmc-editable font-bold text-slate-800 px-2">បានឃើញ និងឯកភាព</p>
+                            <p id="cccBrSigLeftRole" contenteditable="true" onblur="updateCccField('sigLeftRole', this.innerText)" class="cmc-editable font-moul text-xs text-slate-900 px-2">នាយកសាលា</p>
+                            <div class="h-12"></div>
+                            <p id="cccBrSigLeftName" contenteditable="true" onblur="updateCccField('sigLeftName', this.innerText)" class="cmc-editable font-moul text-xs sm:text-sm text-slate-900 px-2 inline-block"></p>
+                        </div>
+                        <div class="space-y-1">
+                            <p id="cccBrSigRightLunar" contenteditable="true" onblur="updateCccField('sigRightLunar', this.innerText)" class="cmc-editable text-xs text-slate-700 px-2"></p>
+                            <p id="cccBrSigRightSolar" contenteditable="true" onblur="updateCccField('sigRightSolar', this.innerText)" class="cmc-editable text-xs text-slate-700 px-2"></p>
+                            <p id="cccBrSigRightRole" contenteditable="true" onblur="updateCccField('sigRightRole', this.innerText)" class="cmc-editable font-moul text-xs text-slate-900 px-2 pt-1">ប្រធានក្រុមប្រឹក្សាកុមារ</p>
+                            <div class="h-10"></div>
+                            <p id="cccBrSigRightName" contenteditable="true" onblur="updateCccField('sigRightName', this.innerText)" class="cmc-editable font-moul text-xs sm:text-sm text-slate-900 px-2 inline-block"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-VIEW 3: រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀន (៨ ផ្នែក កម្រិតបឋមសិក្សា តាមគំរូផ្លូវការ) -->
+            <div id="cccView-schoolLevel" class="hidden overflow-x-auto pb-4">
+                <div id="cccSchoolLevelArea" class="bg-gradient-to-b from-slate-50 via-white to-slate-100 rounded-xl border-4 border-slate-900 shadow-xl p-2 min-w-[1160px] max-w-[1360px] mx-auto text-slate-900 relative">
+                    <div class="border-2 border-slate-800 rounded-lg p-5 sm:p-8 relative overflow-hidden bg-white/95">
+                        <!-- Classic Khmer Corner Ornaments -->
+                        <svg class="w-16 h-16 absolute top-1.5 left-1.5 text-slate-800 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+                            <path d="M6,6 L58,6 C34,12 12,34 6,58 Z" fill="currentColor" fill-opacity="0.12"></path>
+                            <path d="M12,12 C28,12 36,20 26,28 C18,34 12,26 12,12 Z"></path>
+                            <circle cx="22" cy="22" r="3" fill="currentColor"></circle>
+                        </svg>
+                        <svg class="w-16 h-16 absolute top-1.5 right-1.5 text-slate-800 pointer-events-none transform scale-x-[-1]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+                            <path d="M6,6 L58,6 C34,12 12,34 6,58 Z" fill="currentColor" fill-opacity="0.12"></path>
+                            <path d="M12,12 C28,12 36,20 26,28 C18,34 12,26 12,12 Z"></path>
+                            <circle cx="22" cy="22" r="3" fill="currentColor"></circle>
+                        </svg>
+                        <svg class="w-16 h-16 absolute bottom-1.5 left-1.5 text-slate-800 pointer-events-none transform scale-y-[-1]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+                            <path d="M6,6 L58,6 C34,12 12,34 6,58 Z" fill="currentColor" fill-opacity="0.12"></path>
+                            <path d="M12,12 C28,12 36,20 26,28 C18,34 12,26 12,12 Z"></path>
+                            <circle cx="22" cy="22" r="3" fill="currentColor"></circle>
+                        </svg>
+                        <svg class="w-16 h-16 absolute bottom-1.5 right-1.5 text-slate-800 pointer-events-none transform scale-x-[-1] scale-y-[-1]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+                            <path d="M6,6 L58,6 C34,12 12,34 6,58 Z" fill="currentColor" fill-opacity="0.12"></path>
+                            <path d="M12,12 C28,12 36,20 26,28 C18,34 12,26 12,12 Z"></path>
+                            <circle cx="22" cy="22" r="3" fill="currentColor"></circle>
+                        </svg>
+
+                        <!-- Subtle Center Watermark Emblem -->
+                        <div id="cccSchWatermarkWrapper" class="absolute inset-0 flex items-center justify-center pointer-events-none" style="opacity: 0.08;">
+                            <img id="cccSchWatermarkCustomImg" src="" alt="Watermark" class="hidden w-[380px] h-[380px] object-contain">
+                            <svg id="cccSchWatermarkDefault" class="w-[380px] h-[380px]" viewBox="0 0 200 200">
+                                <path d="M100 26 L122 86 L78 86 Z" fill="#15803d"></path>
+                                <path d="M40 96 Q100 72 160 96 L152 114 Q100 94 48 114 Z" fill="#475569"></path>
+                                <path d="M68 118 L132 118 L120 154 L80 154 Z" fill="#b45309"></path>
+                                <path d="M35 152 Q100 176 165 152 L175 170 Q100 194 25 170 Z" fill="#0f172a"></path>
+                            </svg>
+                        </div>
+
+                        <!-- Top 3-Column Header (Matching image_dd70ed.jpg) -->
+                        <div class="grid grid-cols-12 items-start gap-4 relative z-10 px-6 pt-2">
+                            <!-- Left: Department / Office / Children's Council School Name -->
+                            <div class="col-span-4 text-left space-y-1.5 pt-4">
+                                <p id="cccSchDepartment" contenteditable="true" onblur="updateCccSchoolField('department', this.innerText)" class="cmc-editable font-moul text-xs text-slate-900 leading-relaxed px-1"></p>
+                                <p id="cccSchOffice" contenteditable="true" onblur="updateCccSchoolField('office', this.innerText)" class="cmc-editable font-moul text-xs text-slate-900 leading-relaxed px-1"></p>
+                                <p id="cccSchSchoolLine" contenteditable="true" onblur="updateCccSchoolField('schoolLine', this.innerText)" class="cmc-editable font-moul text-xs text-slate-900 leading-relaxed px-1"></p>
+                            </div>
+
+                            <!-- Center: 3 Flags + 3 Royal Portraits -->
+                            <div class="col-span-4 flex flex-col items-center justify-center gap-2">
+                                <div id="cccSchMottoWrapper" onclick="document.getElementById('cccSchMottoUploadInput').click()" class="cursor-pointer group flex flex-col items-center justify-center p-1.5 rounded-xl hover:bg-sky-50/80 border border-transparent hover:border-sky-300 transition" title="ចុចដើម្បី Upload រូបបាវចនា">
+                                    <img id="cccSchMottoCustomImg" src="" alt="បាវចនា" class="hidden max-h-28 object-contain rounded shadow-sm">
+                                    <div id="cccSchMottoDefault" class="flex flex-col items-center gap-2">
+                                        <div class="flex items-center justify-center gap-2.5">
+                                            <!-- Buddhist Flag -->
+                                            <svg class="w-11 h-7 rounded-sm shadow-sm border border-slate-400" viewBox="0 0 60 40">
+                                                <rect x="0" y="0" width="10" height="40" fill="#1d4ed8"></rect>
+                                                <rect x="10" y="0" width="10" height="40" fill="#facc15"></rect>
+                                                <rect x="20" y="0" width="10" height="40" fill="#dc2626"></rect>
+                                                <rect x="30" y="0" width="10" height="40" fill="#ffffff"></rect>
+                                                <rect x="40" y="0" width="10" height="40" fill="#f97316"></rect>
+                                                <rect x="50" y="0" width="10" height="8" fill="#1d4ed8"></rect>
+                                                <rect x="50" y="8" width="10" height="8" fill="#facc15"></rect>
+                                                <rect x="50" y="16" width="10" height="8" fill="#dc2626"></rect>
+                                                <rect x="50" y="24" width="10" height="8" fill="#ffffff"></rect>
+                                                <rect x="50" y="32" width="10" height="8" fill="#f97316"></rect>
+                                            </svg>
+                                            <!-- Cambodian National Flag -->
+                                            <svg class="w-12 h-7 rounded-sm shadow-sm border border-slate-400" viewBox="0 0 60 40">
+                                                <rect width="60" height="10" y="0" fill="#1e3a8a"></rect>
+                                                <rect width="60" height="20" y="10" fill="#dc2626"></rect>
+                                                <rect width="60" height="10" y="30" fill="#1e3a8a"></rect>
+                                                <path d="M21 27 L21 23 L24 23 L24 19 L27 19 L27 15 L30 13 L33 15 L33 19 L36 19 L36 23 L39 23 L39 27 Z" fill="#ffffff"></path>
+                                            </svg>
+                                            <!-- Royal Standard Flag -->
+                                            <svg class="w-11 h-7 rounded-sm shadow-sm border border-slate-400" viewBox="0 0 60 40">
+                                                <rect width="60" height="40" fill="#1e3a8a"></rect>
+                                                <circle cx="30" cy="20" r="10" fill="none" stroke="#facc15" stroke-width="2.2"></circle>
+                                                <polygon points="30,12 32.5,18 39,18 33.8,21.5 35.8,27.5 30,24 24.2,27.5 26.2,21.5 21,18 27.5,18" fill="#facc15"></polygon>
+                                            </svg>
+                                        </div>
+                                        <div class="flex items-center justify-center gap-2.5">
+                                            <div class="w-11 h-14 rounded-sm border-2 border-amber-600 bg-gradient-to-b from-amber-100 to-amber-50 shadow flex flex-col items-center justify-center text-amber-800" title="ព្រះបរមឆាយាល័ក្ខណ៍">
+                                                <i class="fa-solid fa-crown text-[10px]"></i>
+                                                <i class="fa-solid fa-user text-sm mt-0.5"></i>
+                                            </div>
+                                            <div class="w-11 h-14 rounded-sm border-2 border-amber-600 bg-gradient-to-b from-sky-100 to-sky-50 shadow flex flex-col items-center justify-center text-sky-900" title="ព្រះបរមឆាយាល័ក្ខណ៍">
+                                                <i class="fa-solid fa-crown text-[10px] text-amber-600"></i>
+                                                <i class="fa-solid fa-user text-sm mt-0.5"></i>
+                                            </div>
+                                            <div class="w-11 h-14 rounded-sm border-2 border-amber-600 bg-gradient-to-b from-sky-100 to-sky-50 shadow flex flex-col items-center justify-center text-sky-900" title="ព្រះបរមឆាយាល័ក្ខណ៍">
+                                                <i class="fa-solid fa-crown text-[10px] text-amber-600"></i>
+                                                <i class="fa-solid fa-user text-sm mt-0.5"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="no-print mt-1.5 px-2.5 py-0.5 rounded-full bg-sky-100 group-hover:bg-sky-600 text-sky-800 group-hover:text-white text-[10px] font-bold transition flex items-center gap-1">
+                                        <i class="fa-solid fa-upload"></i> Upload រូបបាវចនា
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Right: Official Children's Council of Cambodia Emblem -->
+                            <div class="col-span-4 flex flex-col items-center justify-center pt-1">
+                                <div id="cccSchEmblemWrapper" onclick="document.getElementById('cccSchEmblemUploadInput').click()" class="cursor-pointer group flex flex-col items-center justify-center p-1.5 rounded-xl hover:bg-amber-50/80 border border-transparent hover:border-amber-300 transition" title="ចុចដើម្បី Upload ឡូហ្គូក្រុមប្រឹក្សាកុមារ">
+                                    <img id="cccSchEmblemCustomImg" src="" alt="ឡូហ្គូក្រុមប្រឹក្សាកុមារ" class="hidden max-h-28 object-contain rounded">
+                                    <div id="cccSchEmblemDefault">
+                                        <svg class="w-36 h-28 drop-shadow-sm" viewBox="0 0 220 170">
+                                            <!-- Green Lotus Bud -->
+                                            <path d="M110 14 C124 38 132 62 128 84 L92 84 C88 62 96 38 110 14 Z" fill="#15803d" stroke="#0f172a" stroke-width="2"></path>
+                                            <path d="M110 18 L110 82 M98 44 L122 44 M94 62 L126 62" stroke="#86efac" stroke-width="1.5" opacity="0.65"></path>
+                                            <!-- Open Book -->
+                                            <path d="M52 84 Q80 70 110 86 Q140 70 168 84 L162 104 Q136 90 110 104 Q84 90 58 104 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2"></path>
+                                            <line x1="110" y1="86" x2="110" y2="104" stroke="#1e293b" stroke-width="2"></line>
+                                            <!-- Khmer Pedestal (ពាន) -->
+                                            <path d="M74 104 L146 104 L134 128 L86 128 Z" fill="#92400e" stroke="#0f172a" stroke-width="2"></path>
+                                            <path d="M84 114 L136 114" stroke="#fde047" stroke-width="2" stroke-dasharray="4 3"></path>
+                                            <path d="M88 128 L132 128 L142 138 L78 138 Z" fill="#78350f" stroke="#0f172a" stroke-width="2"></path>
+                                            <!-- Curved Banner Ribbon -->
+                                            <path d="M24 126 Q110 158 196 126 L186 150 Q110 176 34 150 Z" fill="#0f172a" stroke="#eab308" stroke-width="1.5"></path>
+                                            <text x="110" y="150" text-anchor="middle" fill="#ffffff" font-family="Moul, serif" font-size="11.5">ក្រុមប្រឹក្សា កុមារ កម្ពុជា</text>
+                                        </svg>
+                                    </div>
+                                    <span class="no-print mt-1 px-2.5 py-0.5 rounded-full bg-amber-100 group-hover:bg-amber-600 text-amber-900 group-hover:text-white text-[10px] font-bold transition flex items-center gap-1">
+                                        <i class="fa-solid fa-upload"></i> Upload ឡូហ្គូក្រុមប្រឹក្សាកុមារ
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main Title -->
+                        <div class="text-center mt-2 mb-4 relative z-10">
+                            <h2 id="cccSchDocTitle" contenteditable="true" onblur="updateCccSchoolField('docTitle', this.innerText)" class="cmc-editable font-moul text-lg sm:text-xl text-slate-950 px-3 inline-block">រចនាសម្ព័ន្ធគណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ</h2>
+                            <div>
+                                <span id="cccSchAcademicYear" contenteditable="true" onblur="updateCccSchoolField('academicYear', this.innerText)" class="cmc-editable font-moul text-xs text-slate-700 px-2 inline-block"></span>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic School-Level Hierarchy Tree (1 -> 2 -> 4 + 4 = 8 Primary Sections) -->
+                        <div id="cccSchoolLevelTreeContainer" class="relative z-10 w-full pt-1 pb-4"></div>
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <!-- ==================== TAB 2: STAFF DIRECTORY TABLE ==================== -->
+        <!-- ==================== TAB 2: STAFF LIST TABLE ==================== -->
         <section id="tab-table" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-                    <div class="relative flex-1 max-w-sm">
+            <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2 flex-1">
+                    <div class="relative min-w-[220px] flex-1 max-w-sm">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="staffSearchInput" oninput="renderStaffTable()" placeholder="ស្វែងរកតាមឈ្មោះ លេខសម្គាល់ ឬថ្នាក់..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="staffSearchInput" oninput="renderStaffTable()" placeholder="ស្វែងរកឈ្មោះ អត្តលេខ ឬថ្នាក់បង្រៀន..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
-                    <select id="staffRoleFilter" onchange="renderStaffTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none">
-                        <option value="">គ្រប់មុខតំណែង</option>
+                    <select id="staffRoleFilter" onchange="renderStaffTable()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">គ្រប់តួនាទីទាំងអស់</option>
                         <option value="director">នាយក</option>
                         <option value="deputy">នាយករង</option>
-                        <option value="support">បុគ្គលិកទីចាត់ការ/បណ្ណារក្ស</option>
+                        <option value="support">បុគ្គលិកទីចាត់ការ</option>
                         <option value="teacher">គ្រូបង្រៀន</option>
                     </select>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="openAddStaffModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                    <button onclick="openAddStaffModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-user-plus"></i> បន្ថែមបុគ្គលិក
                     </button>
-                    <button onclick="exportStaffCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-csv"></i> ទាញយក Excel/CSV
+                    <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
                     </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)">
+                    </label>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                        <thead class="bg-slate-800 text-white">
-                            <tr>
-                                <th class="p-3 text-center w-12">ល.រ</th>
-                                <th class="p-3">រូបថត &amp; គោត្តនាម-នាម</th>
-                                <th class="p-3">អត្តលេខ</th>
-                                <th class="p-3 text-center">ភេទ</th>
-                                <th class="p-3">ប្រភេទ</th>
-                                <th class="p-3">មុខតំណែង</th>
-                                <th class="p-3">ថ្នាក់បង្រៀន</th>
-                                <th class="p-3 text-center">សិស្ស</th>
-                                <th class="p-3">ស្ថានភាព</th>
-                                <th class="p-3 text-center">សកម្មភាព</th>
-                            </tr>
-                        </thead>
-                        <tbody id="staffTableBody" class="divide-y divide-slate-200">
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">1</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ស្រី បូរ៉ា</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">1791500023</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">នាយក</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-1')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">2</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ជួប យ៉ែត</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">1850700131</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">នាយករង</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-2')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">3</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">សុត ចន្ទី</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">2001500039</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី២(ក)</td>
-                    <td class="p-3 text-center font-bold">43</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-3')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">4</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">គៀង វាសនា</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">1780200086</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី២(ខ)</td>
-                    <td class="p-3 text-center font-bold">44</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-4')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">5</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ឈុន ឈៀងលី</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">2811500055</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៣(ក)</td>
-                    <td class="p-3 text-center font-bold">40</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-5')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">6</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ផ្លេក អេង</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">1821500021</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៣(ខ)</td>
-                    <td class="p-3 text-center font-bold">43</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-6')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">7</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ផែន</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">2001500040</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">ទំនេរគ្មានបៀវត្ស</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-7')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">8</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ជួប វណ្ណា</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">1850700048</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">អប់រំក្រៅប្រព័ន្ធ</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-8')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">9</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">កៅ គឹមហាក់</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">2961500021</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">បណ្ណារក្ស</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-9')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">10</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ទូច សារ៉ុម</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">1981500002</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">លេខាធិការ</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-10')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">11</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">សាង គឹមហួយ</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">2891500094</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">ក្របខ័ណ្ឌ</span></td>
-                    <td class="p-3 font-semibold text-blue-800">ហេរញ្ញិក</td>
-                    <td class="p-3">-</td>
-                    <td class="p-3 text-center font-bold">0</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">ព្យាបាលជំងឺ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-11')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">12</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ដូត ចឹក</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160394144</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី១(ក)</td>
-                    <td class="p-3 text-center font-bold">54</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-12')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">13</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">មករា លីហ្សា</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160497639</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី១(ខ)</td>
-                    <td class="p-3 text-center font-bold">55</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-13')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">14</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ហេង សេងលី</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160552709</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៤(ក)</td>
-                    <td class="p-3 text-center font-bold">43</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-14')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">15</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ង៉ែត ក្សល</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាបឋមភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160198737</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៤(ខ)</td>
-                    <td class="p-3 text-center font-bold">43</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-15')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">16</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">វ៉ែន ដានីន</p>
-                                <p class="text-[11px] text-slate-500">មធ្យមសិក្សាទុតិយភូមិ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160564066</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៥(ក)</td>
-                    <td class="p-3 text-center font-bold">46</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-16')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">17</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">ភាព ស្រីភាស់</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160395342</td>
-                    <td class="p-3 text-center">ស្រី</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៥(ខ)</td>
-                    <td class="p-3 text-center font-bold">46</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-17')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            
-                <tr class="hover:bg-blue-50/50 transition">
-                    <td class="p-3 text-center font-bold text-slate-500">18</td>
-                    <td class="p-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
-                                <i class="fa-solid fa-user text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-slate-900">យ៉ាន ហ៊ូណា</p>
-                                <p class="text-[11px] text-slate-500">បរិញ្ញាបត្រ</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-3 font-mono text-xs">9160283236</td>
-                    <td class="p-3 text-center">ប្រុស</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 border border-slate-200">កិច្ចសន្យា</span></td>
-                    <td class="p-3 font-semibold text-blue-800">គ្រូបង្រៀន</td>
-                    <td class="p-3">ប.រ ទី៦(ក)</td>
-                    <td class="p-3 text-center font-bold">51</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">បំរើការងារ</span>
-                    </td>
-                    <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('st-18')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-                    </table>
-                </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold">
+                            <th class="p-3 text-center w-12">ល.រ</th>
+                            <th class="p-3">គោត្តនាម-នាម</th>
+                            <th class="p-3">អត្តលេខ</th>
+                            <th class="p-3 text-center">ភេទ</th>
+                            <th class="p-3">ប្រភេទ</th>
+                            <th class="p-3">តួនាទី</th>
+                            <th class="p-3">ថ្នាក់បង្រៀន</th>
+                            <th class="p-3 text-center">សិស្ស</th>
+                            <th class="p-3">ស្ថានភាព</th>
+                            <th class="p-3 text-center w-20">កែសម្រួល</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
             </div>
         </section>
 
@@ -5027,9 +4756,16 @@ function doGet(e) {
                     <select id="cccStaffPicker" onchange="pickStaffForCcc(this.value)" class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-xs outline-none"><option value="">-- ជ្រើសរើសពីបញ្ជីបុគ្គលិក --</option><option value="0">ស្រី បូរ៉ា (នាយក)</option><option value="1">ជួប យ៉ែត (នាយករង)</option><option value="2">សុត ចន្ទី (គ្រូបង្រៀន)</option><option value="3">គៀង វាសនា (គ្រូបង្រៀន)</option><option value="4">ឈុន ឈៀងលី (គ្រូបង្រៀន)</option><option value="5">ផ្លេក អេង (គ្រូបង្រៀន)</option><option value="6">ផែន (គ្រូបង្រៀន)</option><option value="7">ជួប វណ្ណា (អប់រំក្រៅប្រព័ន្ធ)</option><option value="8">កៅ គឹមហាក់ (បណ្ណារក្ស)</option><option value="9">ទូច សារ៉ុម (លេខាធិការ)</option><option value="10">សាង គឹមហួយ (ហេរញ្ញិក)</option><option value="11">ដូត ចឹក (គ្រូបង្រៀន)</option><option value="12">មករា លីហ្សា (គ្រូបង្រៀន)</option><option value="13">ហេង សេងលី (គ្រូបង្រៀន)</option><option value="14">ង៉ែត ក្សល (គ្រូបង្រៀន)</option><option value="15">វ៉ែន ដានីន (គ្រូបង្រៀន)</option><option value="16">ភាព ស្រីភាស់ (គ្រូបង្រៀន)</option><option value="17">យ៉ាន ហ៊ូណា (គ្រូបង្រៀន)</option></select>
                 </div>
 
+                <div id="cccStudentPickerWrap" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5 hidden">
+                    <label class="block text-xs font-bold text-emerald-900">
+                        <i class="fa-solid fa-file-excel mr-1"></i> ជ្រើសរើសសិស្សពីបញ្ជី Excel ថ្នាក់នេះ
+                    </label>
+                    <select id="cccStudentPicker" onchange="pickStudentForCcc(this.value)" class="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white text-xs outline-none"></select>
+                </div>
+
                 <div class="flex items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl p-3">
                     <div class="w-20 h-24 rounded-lg bg-white border-2 border-sky-500 overflow-hidden flex items-center justify-center shrink-0">
-                        <img id="cccPhotoPreview" src="" alt="CCC Photo" class="hidden w-full h-full object-cover">
+                        <img id="cccPhotoPreview" src="" alt="CCC Member Photo" class="hidden w-full h-full object-cover">
                         <div id="cccPhotoPlaceholder" class="text-slate-300 text-center">
                             <i class="fa-solid fa-user text-2xl"></i>
                         </div>
@@ -5203,38 +4939,139 @@ function doGet(e) {
         </div>
     </div>
 
+    <!-- ==================== MODAL 14B: ADD SUB-BRANCH MEMBERS TO CCC SECTION ==================== -->
+    <div id="cccSubMemberModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 my-auto">
+            <div class="bg-gradient-to-r from-emerald-700 to-green-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="cccSubMemberModalTitle" class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-amber-300"></i> បន្ថែមឈ្មោះសមាជិកអនុសាខា
+                </h3>
+                <button type="button" onclick="closeCccSubMemberModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveCccSubMember(event)" class="p-5 space-y-3.5 text-xs sm:text-sm">
+                <input type="hidden" id="cccSubSectionIndex" value="-1">
+
+                <div id="cccSubExcelPickerWrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+                    <label class="block text-xs font-bold text-emerald-900">
+                        <i class="fa-solid fa-file-excel mr-1"></i> ជ្រើសរើសសិស្សពីបញ្ជី Excel ថ្នាក់នេះ (ចុចដើម្បីបន្ថែមភ្លាមៗ)
+                    </label>
+                    <div class="flex gap-2">
+                        <select id="cccSubExcelSelect" class="flex-1 px-2.5 py-2 rounded-lg border border-emerald-300 bg-white text-xs outline-none"></select>
+                        <button type="button" onclick="addSelectedExcelStudentToSubBranch()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+                            <i class="fa-solid fa-plus"></i> បន្ថែម
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">វាយបញ្ចូលឈ្មោះសិស្សថ្មី (អាចវាយច្រើនឈ្មោះដោយចុះបន្ទាត់ Enter)</label>
+                    <textarea id="cccSubNamesInput" rows="4" placeholder="ឧ.&#10;សុខ ដារ៉ា&#10;ចន្ទ ស្រីពេជ្រ" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                    <button type="button" onclick="closeCccSubMemberModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">បិទ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow">
+                        <i class="fa-solid fa-plus mr-1"></i> បន្ថែមឈ្មោះ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 14C: AUTO-FILL MEMBERS INTO 8 SUB-BRANCHES ==================== -->
+    <div id="cccAutoBranchModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-auto">
+            <div class="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Auto បំពេញសមាជិកចូល ៨ អនុសាខា (<span id="cccAutoModalClassLabel"></span>)
+                </h3>
+                <button type="button" onclick="closeCccAutoBranchModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 text-xs sm:text-sm">
+                <!-- Option A: Use Uploaded Excel List -->
+                <div id="cccAutoExcelInfoBox" class="rounded-xl p-3 border text-xs flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-900">
+                    <span id="cccAutoExcelStatusText"></span>
+                    <label class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer inline-flex items-center gap-1">
+                        <i class="fa-solid fa-file-excel"></i> Upload Excel ថ្មី
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleCccStudentExcelUpload(event); setTimeout(refreshCccAutoModalInfo, 300);">
+                    </label>
+                </div>
+
+                <!-- Option B: Paste Student Names -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-700">
+                        <i class="fa-solid fa-paste text-amber-600 mr-1"></i> ឬបិទភ្ជាប់បញ្ជីឈ្មោះសិស្សនៅទីនេះ (១ ឈ្មោះក្នុង ១ បន្ទាត់ — ទុកទទេដើម្បីប្រើបញ្ជី Excel)
+                    </label>
+                    <textarea id="cccAutoNamesTextarea" rows="5" placeholder="សុខ ដារ៉ា&#10;ចន្ទ ស្រីពេជ្រ&#10;លី សំណាង&#10;..." class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-amber-500 text-xs sm:text-sm"></textarea>
+                </div>
+
+                <!-- Auto Options -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                            <input type="checkbox" id="cccAutoFillLeadersCheck" checked="" class="rounded text-amber-600">
+                            <span>Auto ប្រធាន &amp; អនុប្រធានទី១-ទី២ ផង</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                            <input type="checkbox" id="cccAutoShuffleCheck" class="rounded text-amber-600">
+                            <span>ច្របល់ឈ្មោះដោយចៃដន្យ (Random)</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200">
+                        <span class="font-bold text-slate-700">ចំនួនជួរអប្បបរមាក្នុង ១ អនុសាខា៖</span>
+                        <select id="cccAutoMinRowsSelect" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+                            <option value="6">៦ នាក់ (១ ប្រធាន + ១ អនុ + ៤ សមាជិក)</option>
+                            <option value="8" selected="">៨ នាក់ (១ ប្រធាន + ១ អនុ + ៦ សមាជិក)</option>
+                            <option value="10">១០ នាក់ (១ ប្រធាន + ១ អនុ + ៨ សមាជិក)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                    <button type="button" onclick="clearCccBranchesNames()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold">
+                        <i class="fa-solid fa-eraser mr-1"></i> សម្អាតឈ្មោះទាំងអស់
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeCccAutoBranchModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">បោះបង់</button>
+                        <button type="button" onclick="runCccAutoFillBranches()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto បែងចែកចូល ៨ អនុសាខា
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL 15: CREATE NEW ACADEMIC YEAR ==================== -->
     <div id="newYearModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-amber-600 to-orange-600 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-                    <i class="fa-solid fa-calendar-plus"></i> បង្កើតឆ្នាំសិក្សាថ្មី
-                </h3>
-                <button type="button" onclick="closeNewYearModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-calendar-plus"></i> បង្កើតឆ្នាំសិក្សាថ្មី</h3>
+                <button type="button" onclick="closeNewYearModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form onsubmit="createNewAcademicYear(event)" class="p-5 space-y-4 text-xs sm:text-sm">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">ឈ្មោះឆ្នាំសិក្សាថ្មី *</label>
-                    <input type="text" id="newAcademicYearInput" required="" placeholder="ឧ. ២០២៦-២០២៧" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-blue-900 outline-none focus:ring-2 focus:ring-amber-500">
+                    <label class="block font-bold text-slate-700 mb-1">ឆ្នាំសិក្សាថ្មី *</label>
+                    <input type="text" id="newAcademicYearInput" required="" placeholder="ឧ. ២០២៦-២០២៧" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-amber-500 font-bold">
                 </div>
                 <div class="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
-                    <p class="font-bold text-slate-700 text-xs">ជម្រើសចាប់ផ្តើមទិន្នន័យឆ្នាំសិក្សាថ្មី៖</p>
+                    <p class="font-bold text-slate-700 text-xs">ជម្រើសចាប់ផ្តើមទិន្នន័យ៖</p>
                     <label class="flex items-start gap-2 cursor-pointer">
                         <input type="radio" name="newYearMode" value="blank" checked="" class="mt-0.5 text-amber-600">
-                        <span><strong>ចាប់ផ្តើមទទេ (រង់ចាំស្កេន PDF ថ្មី)</strong> — មិនបង្ហាញព័ត៌មានតាមប៊ូតុងនីមួយៗរហូតដល់ស្កេនឯកសារ PDF ចូល</span>
+                        <span><strong>ចាប់ផ្តើមទទេ</strong> (រង់ចាំស្កេន PDF ឬ Upload Excel ថ្មី)</span>
                     </label>
                     <label class="flex items-start gap-2 cursor-pointer">
                         <input type="radio" name="newYearMode" value="copy" class="mt-0.5 text-amber-600">
-                        <span><strong>ចម្លងបញ្ជីបុគ្គលិកពីឆ្នាំសិក្សាបច្ចុប្បន្ន</strong> — រក្សាទុកឈ្មោះ និងរូបថតបុគ្គលិកដើម្បីកែសម្រួលបន្ត</span>
+                        <span><strong>ចម្លងទិន្នន័យពីឆ្នាំបច្ចុប្បន្ន</strong> (រក្សាឈ្មោះបុគ្គលិក និងរចនាសម្ព័ន្ធ)</span>
                     </label>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
                     <button type="button" onclick="closeNewYearModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">បោះបង់</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow">
-                        <i class="fa-solid fa-plus mr-1"></i> បង្កើតឆ្នាំសិក្សា
-                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow">បង្កើតឆ្នាំសិក្សា</button>
                 </div>
             </form>
         </div>
@@ -5455,6 +5292,9 @@ function doGet(e) {
         let activeCmcSubView = 'structure';
         let cccClasses = {};
         let activeCccClass = '';
+        let activeCccSubView = 'structure';
+        let cccBranchLayout = 'row8';
+        let cccSchoolLevel = null;
         let showInactiveStaff = false;
         let sortTeachersByGrade = true;
         let currentModalPhoto = '';
@@ -5544,6 +5384,7 @@ function doGet(e) {
                 activeCmcClass: '',
                 cccClasses: {},
                 activeCccClass: '',
+                cccSchoolLevel: null,
                 dutyYear: yearLabel,
                 title: `រចនាសម្ព័ន្ធគ្រប់គ្រងបុគ្គលិក ${yearLabel}`,
                 lastSavedAt: new Date().toISOString()
@@ -5565,6 +5406,7 @@ function doGet(e) {
                 activeCmcClass: activeCmcClass || '',
                 cccClasses: JSON.parse(JSON.stringify(cccClasses || {})),
                 activeCccClass: activeCccClass || '',
+                cccSchoolLevel: cccSchoolLevel ? JSON.parse(JSON.stringify(cccSchoolLevel)) : null,
                 dutyYear: schoolConfig.dutyYear || activeAcademicYear,
                 title: schoolConfig.title || `រចនាសម្ព័ន្ធគ្រប់គ្រងបុគ្គលិក ${activeAcademicYear}`,
                 lastSavedAt: prevSavedAt
@@ -5760,6 +5602,7 @@ function doGet(e) {
             activeCmcClass = yr.activeCmcClass || Object.keys(cmcClasses)[0] || '';
             cccClasses = (yr.cccClasses && typeof yr.cccClasses === 'object') ? JSON.parse(JSON.stringify(yr.cccClasses)) : {};
             activeCccClass = yr.activeCccClass || Object.keys(cccClasses)[0] || '';
+            cccSchoolLevel = (yr.cccSchoolLevel && typeof yr.cccSchoolLevel === 'object') ? JSON.parse(JSON.stringify(yr.cccSchoolLevel)) : null;
             schoolConfig.dutyYear = yr.dutyYear || yearLabel;
             schoolConfig.title = yr.title || `រចនាសម្ព័ន្ធគ្រប់គ្រងបុគ្គលិក ${yearLabel}`;
             if (hasScannedData) {
@@ -8629,6 +8472,31 @@ function doGet(e) {
         }
 
         // ==================== TAB 1H: CCC (គណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ) ====================
+        function buildDefaultCccBranches(rowsPerBranch = 8) {
+            const count = Math.max(4, parseInt(rowsPerBranch, 10) || 8);
+            const branches = [];
+            for (let b = 0; b < 8; b++) {
+                const members = [];
+                for (let r = 0; r < count; r++) {
+                    const role = r === 0 ? 'ប្រធាន' : (r === 1 ? 'អនុប្រធាន' : 'សមាជិក');
+                    members.push({ role, name: '' });
+                }
+                branches.push({
+                    title: `អនុសាខាទី${toKhmerDigits(b + 1)}`,
+                    members
+                });
+            }
+            return branches;
+        }
+
+        function ensureCccBranches(data) {
+            if (!Array.isArray(data.branches) || data.branches.length !== 8) {
+                const prev = Array.isArray(data.branches) ? data.branches : [];
+                data.branches = buildDefaultCccBranches(8).map((def, i) => prev[i] ? prev[i] : def);
+            }
+            return data.branches;
+        }
+
         function createCccClassTemplate(className, teacherName = '', teacherPhoto = '', usePdfDefault = false) {
             const advisors = DEFAULT_CCC_ADVISORS.map((a, i) => {
                 const copy = { ...a };
@@ -8636,8 +8504,8 @@ function doGet(e) {
                 return copy;
             });
             const members = usePdfDefault
-                ? JSON.parse(JSON.stringify(DEFAULT_CCC_4B_MEMBERS))
-                : DEFAULT_CCC_4B_MEMBERS.map(m => ({ ...m, name: '', photo: '' }));
+                ? JSON.parse(JSON.stringify(DEFAULT_CCC_4B_MEMBERS)).map((m, i) => ({ ...m, subMembers: i >= 3 ? [] : undefined }))
+                : DEFAULT_CCC_4B_MEMBERS.map((m, i) => ({ ...m, name: '', photo: '', subMembers: i >= 3 ? [] : undefined }));
             const candidates = members.map((m, i) => ({
                 name: m.name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`,
                 info: m.role || 'សមាជិកក្រុមប្រឹក្សាកុមារ',
@@ -8649,13 +8517,16 @@ function doGet(e) {
                 schoolName: schoolConfig.school,
                 classDisplay: className,
                 docTitle: 'រចនាសម្ព័ន្ធគណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារកម្ពុជា',
-                academicYear: 'ឆ្នាំសិក្សា ២០២៥-២០២៦',
+                branchDocTitle: 'រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារកម្ពុជា (៨ អនុសាខា)',
+                academicYear: `ឆ្នាំសិក្សា ${activeAcademicYear || '២០២៥-២០២៦'}`,
                 advisorHeading: 'គណៈគ្រប់គ្រងសាលា និងគ្រូទទួលបន្ទុក',
                 councilSubTitle: 'ក្រុមប្រឹក្សា កុមារ កម្ពុជា',
                 memberCount: members.length,
                 advisors,
                 members,
+                branches: buildDefaultCccBranches(8),
                 candidates,
+                students: [],
                 customVoteLink: '',
                 sigLeftTop: 'បានឃើញ និងឯកភាព',
                 sigLeftRole: 'នាយកសាលា',
@@ -8756,8 +8627,8 @@ function doGet(e) {
             const newMembers = [];
             for (let i = 0; i < count; i++) {
                 if (data.members[i]) newMembers.push(data.members[i]);
-                else if (DEFAULT_CCC_4B_MEMBERS[i]) newMembers.push({ ...DEFAULT_CCC_4B_MEMBERS[i], name: '', photo: '' });
-                else newMembers.push({ role: `សមាជិកទទួលបន្ទុកផ្នែកទី ${toKhmerDigits(i - 2)}`, name: '', photo: '' });
+                else if (DEFAULT_CCC_4B_MEMBERS[i]) newMembers.push({ ...DEFAULT_CCC_4B_MEMBERS[i], name: '', photo: '', subMembers: i >= 3 ? [] : undefined });
+                else newMembers.push({ role: `សមាជិកទទួលបន្ទុកផ្នែកទី ${toKhmerDigits(i - 2)}`, name: '', photo: '', subMembers: [] });
             }
             data.members = newMembers;
 
@@ -8783,11 +8654,614 @@ function doGet(e) {
             triggerAutoSync();
         }
 
+        function switchCccSubView(view) {
+            activeCccSubView = view;
+            ['structure', 'branches', 'schoolLevel'].forEach(v => {
+                const panel = document.getElementById(`cccView-${v}`);
+                const btn = document.getElementById(`cccSubViewBtn-${v}`);
+                if (panel) panel.classList.toggle('hidden', v !== view);
+                if (btn) {
+                    btn.className = (v === view)
+                        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-sky-600 text-white shadow-sm'
+                        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-100 hover:bg-sky-50 text-slate-700';
+                }
+            });
+            const layoutCtrl = document.getElementById('cccBranchesLayoutControls');
+            if (layoutCtrl) layoutCtrl.classList.toggle('hidden', view !== 'branches');
+            const schoolCtrl = document.getElementById('cccSchoolLevelControls');
+            if (schoolCtrl) schoolCtrl.classList.toggle('hidden', view !== 'schoolLevel');
+            if (view === 'branches') renderCccBranchesView();
+            if (view === 'schoolLevel') renderCccSchoolLevelView();
+        }
+
+        function setCccBranchLayout(mode) {
+            cccBranchLayout = mode === 'grid4' ? 'grid4' : 'row8';
+            ['row8', 'grid4'].forEach(m => {
+                const btn = document.getElementById(`cccLayoutBtn-${m}`);
+                if (!btn) return;
+                btn.className = (m === cccBranchLayout)
+                    ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white'
+                    : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700';
+            });
+            renderCccBranchesView();
+        }
+
+        function exportActiveCccView() {
+            if (activeCccSubView === 'branches') {
+                exportBannerImage('cccBranchesArea', 'ក្រុមប្រឹក្សាកុមារ_៨អនុសាខា_' + activeCccClass);
+            } else if (activeCccSubView === 'schoolLevel') {
+                exportBannerImage('cccSchoolLevelArea', 'រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀន');
+            } else {
+                exportBannerImage('cccBannerArea', 'ក្រុមប្រឹក្សាកុមារ_' + activeCccClass);
+            }
+        }
+
+        function printActiveCccView() {
+            if (activeCccSubView === 'branches') {
+                printBanner('cccBranchesArea', 'tab-ccc');
+            } else if (activeCccSubView === 'schoolLevel') {
+                printBanner('cccSchoolLevelArea', 'tab-ccc');
+            } else {
+                printBanner('cccBannerArea', 'tab-ccc');
+            }
+        }
+
+        // ==================== CCC SCHOOL-LEVEL STRUCTURE (8 PRIMARY SECTIONS - MATCHING image_dd70ed.jpg) ====================
+        const DEFAULT_CCC_SCHOOL_SECTIONS = [
+            { role: 'ប្រធាន', name: '', photo: '' },
+            { role: 'អនុប្រធានទី ១', name: '', photo: '' },
+            { role: 'អនុប្រធានទី ២', name: '', photo: '' },
+            { role: '-ផ្នែកវិន័យ និងចលនាកុមារបីល្អ', name: '', photo: '' },
+            { role: '-ផ្នែកការសិក្សា និងបណ្ណាល័យ', name: '', photo: '' },
+            { role: '-ផ្នែកសង្គ្រោះ និងជួយសង្គម', name: '', photo: '' },
+            { role: '-ផ្នែករដ្ឋបាល និងហិរញ្ញវត្ថុ', name: '', photo: '' },
+            { role: '-ផ្នែកផ្សព្វផ្សាយ', name: '', photo: '' },
+            { role: '-ផ្នែកកីឡា សិល្បៈ និងវប្បធម៌', name: '', photo: '' },
+            { role: '-ផ្នែកសុខភាព អនាម័យ បរិស្ថាន និងបំណិនជីវិត', name: '', photo: '' },
+            { role: '-ផ្នែកក្លឹបក្រុមធនធានវ័យក្មេង', name: '', photo: '' }
+        ];
+
+        function ensureCccSchoolLevelData() {
+            if (!cccSchoolLevel || typeof cccSchoolLevel !== 'object') {
+                cccSchoolLevel = {
+                    department: schoolConfig.department || 'មន្ទីរអប់រំ យុវជន និងកីឡាខេត្តពោធិ៍សាត់',
+                    office: schoolConfig.office || 'ការិយាល័យ អប់រំ យុវជន និងកីឡានៃរដ្ឋបាលស្រុកតាលោសែនជ័យ',
+                    schoolLine: `ក្រុមប្រឹក្សាកុមារ ${schoolConfig.school || 'សាលាបឋមសិក្សាតាលោ'}`,
+                    docTitle: 'រចនាសម្ព័ន្ធគណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ',
+                    academicYear: `ឆ្នាំសិក្សា ${activeAcademicYear || '២០២៥-២០២៦'}`,
+                    showMotto: true,
+                    showEmblem: true,
+                    mottoImage: '',
+                    emblemImage: '',
+                    members: JSON.parse(JSON.stringify(DEFAULT_CCC_SCHOOL_SECTIONS))
+                };
+            }
+            if (typeof cccSchoolLevel.showMotto !== 'boolean') cccSchoolLevel.showMotto = true;
+            if (typeof cccSchoolLevel.showEmblem !== 'boolean') cccSchoolLevel.showEmblem = true;
+            if (cccSchoolLevel.mottoImage === undefined) cccSchoolLevel.mottoImage = '';
+            if (cccSchoolLevel.emblemImage === undefined) cccSchoolLevel.emblemImage = '';
+            if (!Array.isArray(cccSchoolLevel.members) || cccSchoolLevel.members.length < 11) {
+                const prev = Array.isArray(cccSchoolLevel.members) ? cccSchoolLevel.members : [];
+                cccSchoolLevel.members = DEFAULT_CCC_SCHOOL_SECTIONS.map((def, i) => prev[i] ? { ...def, ...prev[i] } : { ...def });
+            }
+            return cccSchoolLevel;
+        }
+
+        function toggleCccSchoolVisibility(field, checked) {
+            const sch = ensureCccSchoolLevelData();
+            sch[field] = !!checked;
+            renderCccSchoolLevelView();
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function updateCccSchoolField(field, value) {
+            const sch = ensureCccSchoolLevelData();
+            sch[field] = value.trim();
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function handleCccSchoolImageUpload(field, e) {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => compressImage(ev.target.result, 600, 320, c => {
+                const sch = ensureCccSchoolLevelData();
+                sch[field] = c;
+                if (field === 'mottoImage') { sch.useDefaultMotto = false; sch.showMotto = true; }
+                if (field === 'emblemImage') { sch.showEmblem = true; }
+                renderCccSchoolLevelView();
+                saveLocalCache();
+                triggerAutoSync();
+                showToast(
+                    field === 'mottoImage'
+                        ? 'បាន Upload រូបបាវចនាជោគជ័យ!'
+                        : 'បាន Upload ឡូហ្គូក្រុមប្រឹក្សាកុមារជោគជ័យ!',
+                    'success'
+                );
+            }, true);
+            r.readAsDataURL(f);
+        }
+
+        function resetCccSchoolImage(field) {
+            const sch = ensureCccSchoolLevelData();
+            sch[field] = '';
+            if (field === 'mottoImage') sch.useDefaultMotto = true;
+            renderCccSchoolLevelView();
+            saveLocalCache();
+            triggerAutoSync();
+            showToast(
+                field === 'mottoImage'
+                    ? 'បានត្រឡប់ទៅរូបបាវចនាដើមវិញ!'
+                    : 'បានត្រឡប់ទៅឡូហ្គូក្រុមប្រឹក្សាកុមារដើមវិញ!',
+                'info'
+            );
+        }
+
+        function copyCurrentClassToCccSchoolLevel() {
+            const data = getActiveCccData();
+            const sch = ensureCccSchoolLevelData();
+            sch.members = DEFAULT_CCC_SCHOOL_SECTIONS.map((def, i) => {
+                const src = data.members[i];
+                return {
+                    role: def.role,
+                    name: (src && src.name) ? src.name : (sch.members[i] ? sch.members[i].name : ''),
+                    photo: (src && src.photo) ? src.photo : (sch.members[i] ? sch.members[i].photo : '')
+                };
+            });
+            renderCccSchoolLevelView();
+            saveLocalCache();
+            triggerAutoSync();
+            showToast(`បានទាញឈ្មោះ និងរូបភាពពី ${activeCccClass} ចូលកម្រិតសាលារៀនជោគជ័យ!`, 'success');
+        }
+
+        function renderCccSchoolLevelView() {
+            const treeEl = document.getElementById('cccSchoolLevelTreeContainer');
+            if (!treeEl) return;
+            const sch = ensureCccSchoolLevelData();
+
+            document.getElementById('cccSchDepartment').textContent = sch.department || schoolConfig.department;
+            document.getElementById('cccSchOffice').textContent = sch.office || schoolConfig.office;
+            document.getElementById('cccSchSchoolLine').textContent = sch.schoolLine || `ក្រុមប្រឹក្សាកុមារ ${schoolConfig.school}`;
+            document.getElementById('cccSchDocTitle').textContent = sch.docTitle || 'រចនាសម្ព័ន្ធគណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ';
+            document.getElementById('cccSchAcademicYear').textContent = sch.academicYear || `ឆ្នាំសិក្សា ${activeAcademicYear}`;
+
+            // Render custom or default Motto image (flags + royal portraits)
+            const mottoCheck = document.getElementById('toggleCccSchMottoCheck');
+            if (mottoCheck) mottoCheck.checked = sch.showMotto !== false;
+            const mottoWrap = document.getElementById('cccSchMottoWrapper');
+            if (mottoWrap) mottoWrap.classList.toggle('hidden', sch.showMotto === false);
+
+            const mottoImg = document.getElementById('cccSchMottoCustomImg');
+            const mottoDef = document.getElementById('cccSchMottoDefault');
+            const resetMottoBtn = document.getElementById('cccSchResetMottoBtn');
+            const activeMottoSrc = sch.mottoImage || (!sch.useDefaultMotto && schoolConfig.mottoImage ? schoolConfig.mottoImage : '');
+            if (mottoImg && mottoDef) {
+                if (activeMottoSrc) {
+                    mottoImg.src = activeMottoSrc;
+                    mottoImg.classList.remove('hidden');
+                    mottoDef.classList.add('hidden');
+                    if (resetMottoBtn) resetMottoBtn.classList.remove('hidden');
+                } else {
+                    mottoImg.src = '';
+                    mottoImg.classList.add('hidden');
+                    mottoDef.classList.remove('hidden');
+                    if (resetMottoBtn) resetMottoBtn.classList.add('hidden');
+                }
+            }
+
+            // Render custom or default Children's Council emblem logo
+            const emblemCheck = document.getElementById('toggleCccSchEmblemCheck');
+            if (emblemCheck) emblemCheck.checked = sch.showEmblem !== false;
+            const emblemWrap = document.getElementById('cccSchEmblemWrapper');
+            if (emblemWrap) emblemWrap.classList.toggle('hidden', sch.showEmblem === false);
+            const wmWrap = document.getElementById('cccSchWatermarkWrapper');
+            if (wmWrap) wmWrap.classList.toggle('hidden', sch.showEmblem === false);
+
+            const emblemImg = document.getElementById('cccSchEmblemCustomImg');
+            const emblemDef = document.getElementById('cccSchEmblemDefault');
+            const resetEmblemBtn = document.getElementById('cccSchResetEmblemBtn');
+            const wmImg = document.getElementById('cccSchWatermarkCustomImg');
+            const wmDef = document.getElementById('cccSchWatermarkDefault');
+            if (emblemImg && emblemDef) {
+                if (sch.emblemImage) {
+                    emblemImg.src = sch.emblemImage;
+                    emblemImg.classList.remove('hidden');
+                    emblemDef.classList.add('hidden');
+                    if (resetEmblemBtn) resetEmblemBtn.classList.remove('hidden');
+                    if (wmImg && wmDef) {
+                        wmImg.src = sch.emblemImage;
+                        wmImg.classList.remove('hidden');
+                        wmDef.classList.add('hidden');
+                    }
+                } else {
+                    emblemImg.src = '';
+                    emblemImg.classList.add('hidden');
+                    emblemDef.classList.remove('hidden');
+                    if (resetEmblemBtn) resetEmblemBtn.classList.add('hidden');
+                    if (wmImg && wmDef) {
+                        wmImg.src = '';
+                        wmImg.classList.add('hidden');
+                        wmDef.classList.remove('hidden');
+                    }
+                }
+            }
+
+            const buildLeaderNode = (idx) => {
+                const m = sch.members[idx] || DEFAULT_CCC_SCHOOL_SECTIONS[idx];
+                return `
+                    <div onclick="openCccMemberModal('schoolLevel', ${idx})" class="inline-flex items-center gap-3 cursor-pointer group px-2 py-1 rounded-lg hover:bg-sky-50/90 transition select-none">
+                        <div class="w-[62px] h-[76px] border-2 border-slate-700 bg-white shadow-sm overflow-hidden shrink-0 flex flex-col items-center justify-center group-hover:border-sky-600">
+                            ${m.photo
+                                ? `<img src="${m.photo}" class="w-full h-full object-cover">`
+                                : `<i class="fa-solid fa-user text-2xl text-slate-300"></i><span class="text-[8px] text-slate-400 mt-0.5">ដាក់រូប</span>`
+                            }
+                        </div>
+                        <div class="text-center min-w-[140px]">
+                            <p class="font-moul text-xs sm:text-sm text-slate-950">${escapeHtml(m.role)}</p>
+                            <div class="mt-2 border-b-2 border-dotted border-slate-800 pb-0.5 px-2 min-h-[22px]">
+                                <p class="font-bold text-xs sm:text-sm text-blue-950 truncate">${escapeHtml(m.name || '')}</p>
+                            </div>
+                        </div>
+                    </div>`;
+            };
+
+            const buildMemberColumn = (idx) => {
+                const m = sch.members[idx] || DEFAULT_CCC_SCHOOL_SECTIONS[idx];
+                return `
+                    <div class="flex flex-col items-center w-full">
+                        <!-- Down Arrow from Horizontal Bar -->
+                        <svg class="w-5 h-7 text-slate-900 shrink-0" viewBox="0 0 20 28" fill="none">
+                            <line x1="10" y1="0" x2="10" y2="20" stroke="currentColor" stroke-width="2"></line>
+                            <polygon points="5,19 10,27 15,19" fill="currentColor"></polygon>
+                        </svg>
+                        <!-- Clickable Photo + Name + Box -->
+                        <div onclick="openCccMemberModal('schoolLevel', ${idx})" class="w-full flex flex-col items-center cursor-pointer group select-none">
+                            <div class="w-[62px] h-[76px] border-2 border-slate-700 bg-white shadow-sm overflow-hidden shrink-0 flex flex-col items-center justify-center group-hover:border-sky-600">
+                                ${m.photo
+                                    ? `<img src="${m.photo}" class="w-full h-full object-cover">`
+                                    : `<i class="fa-solid fa-user text-2xl text-slate-300"></i><span class="text-[8px] text-slate-400 mt-0.5">ដាក់រូប</span>`
+                                }
+                            </div>
+                            <div class="w-full border-b-2 border-dotted border-slate-800 text-center mt-2 mb-2 pb-0.5 min-h-[20px]">
+                                <p class="font-bold text-[11px] text-blue-950 truncate">${escapeHtml(m.name || '')}</p>
+                            </div>
+                            <div class="w-full border-[1.5px] border-slate-900 bg-white/90 group-hover:bg-sky-50/70 transition px-2 py-2.5 min-h-[155px] flex flex-col">
+                                <p class="font-moul text-xs text-slate-950 text-center pb-1.5 border-b border-slate-300 mb-2">សមាជិក</p>
+                                <p class="text-[11px] font-semibold text-slate-900 leading-relaxed text-left">${escapeHtml(m.role)}</p>
+                            </div>
+                        </div>
+                    </div>`;
+            };
+
+            treeEl.innerHTML = `
+                <div class="flex flex-col items-center w-full">
+                    <!-- Level 1: ប្រធាន -->
+                    <div class="flex justify-center">${buildLeaderNode(0)}</div>
+
+                    <!-- Connector from ប្រធាន to អនុប្រធានទី ១ & អនុប្រធានទី ២ -->
+                    <div class="w-full max-w-[900px] px-4">
+                        <svg class="w-full h-11 text-slate-900" viewBox="0 0 900 44" preserveAspectRatio="none" fill="none">
+                            <line x1="450" y1="0" x2="450" y2="16" stroke="currentColor" stroke-width="2"></line>
+                            <line x1="200" y1="16" x2="700" y2="16" stroke="currentColor" stroke-width="2"></line>
+                            <line x1="200" y1="16" x2="200" y2="36" stroke="currentColor" stroke-width="2"></line>
+                            <polygon points="194,34 200,43 206,34" fill="currentColor"></polygon>
+                            <line x1="700" y1="16" x2="700" y2="36" stroke="currentColor" stroke-width="2"></line>
+                            <polygon points="694,34 700,43 706,34" fill="currentColor"></polygon>
+                        </svg>
+                    </div>
+
+                    <!-- Level 2 & Level 3 Split Left (VP1 -> 4 Sections) & Right (VP2 -> 4 Sections) -->
+                    <div class="w-full grid grid-cols-2 gap-8 items-start">
+                        <!-- Left Wing: អនុប្រធានទី ១ + 4 Sections -->
+                        <div class="flex flex-col items-center w-full">
+                            ${buildLeaderNode(1)}
+                            <div class="w-[2px] h-5 bg-slate-900"></div>
+                            <div class="w-[75%] h-[2px] bg-slate-900"></div>
+                            <div class="w-full grid grid-cols-4 gap-2.5 items-start">
+                                ${[3, 4, 5, 6].map(idx => buildMemberColumn(idx)).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Right Wing: អនុប្រធានទី ២ + 4 Sections -->
+                        <div class="flex flex-col items-center w-full">
+                            ${buildLeaderNode(2)}
+                            <div class="w-[2px] h-5 bg-slate-900"></div>
+                            <div class="w-[75%] h-[2px] bg-slate-900"></div>
+                            <div class="w-full grid grid-cols-4 gap-2.5 items-start">
+                                ${[7, 8, 9, 10].map(idx => buildMemberColumn(idx)).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCccBranchesView() {
+            const treeEl = document.getElementById('cccBranchesTreeContainer');
+            if (!treeEl) return;
+            const data = getActiveCccData();
+            const branches = ensureCccBranches(data);
+
+            const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt || ''; };
+            setTxt('cccBrOrgName', data.orgName || 'ក្រុមប្រឹក្សាកុមារកម្ពុជា');
+            setTxt('cccBrSchoolName', data.schoolName || schoolConfig.school);
+            setTxt('cccBrClassName', data.classDisplay || activeCccClass);
+            setTxt('cccBrDocTitle', data.branchDocTitle || 'រចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារកម្ពុជា (៨ អនុសាខា)');
+            setTxt('cccBrAcademicYear', data.academicYear || `ឆ្នាំសិក្សា ${activeAcademicYear}`);
+            setTxt('cccBrSigLeftTop', data.sigLeftTop || 'បានឃើញ និងឯកភាព');
+            setTxt('cccBrSigLeftRole', data.sigLeftRole || 'នាយកសាលា');
+            setTxt('cccBrSigLeftName', data.sigLeftName || '');
+            setTxt('cccBrSigRightLunar', data.sigRightLunar || '');
+            setTxt('cccBrSigRightSolar', data.sigRightSolar || '');
+            setTxt('cccBrSigRightRole', data.sigRightRole || 'ប្រធានក្រុមប្រឹក្សាកុមារ');
+            setTxt('cccBrSigRightName', data.sigRightName || '');
+
+            const pres = data.members[0] || { role: 'ប្រធាន', name: '' };
+            const vp1 = data.members[1] || { role: 'អនុប្រធានទី១', name: '' };
+            const vp2 = data.members[2] || { role: 'អនុប្រធានទី២', name: '' };
+
+            const buildBranchBox = (br, bIdx) => {
+                const rowsHtml = (br.members || []).map((m, rIdx) => `
+                    <div class="flex items-end justify-between gap-1 text-[11px] leading-snug group">
+                        <span contenteditable="true" onblur="updateCccBranchMember(${bIdx}, ${rIdx}, 'name', this.innerText)" class="cmc-editable flex-1 border-b border-dotted border-slate-700 px-0.5 text-left font-medium text-slate-900 min-w-[40px] outline-none">${escapeHtml(m.name || '')}</span>
+                        <span contenteditable="true" onblur="updateCccBranchMember(${bIdx}, ${rIdx}, 'role', this.innerText)" class="cmc-editable shrink-0 font-semibold text-slate-800 outline-none">${escapeHtml(m.role || 'សមាជិក')}</span>
+                        <button type="button" onclick="removeCccBranchRow(${bIdx}, ${rIdx})" class="no-print text-red-400 hover:text-red-600 text-[10px] opacity-60 hover:opacity-100" title="លុបជួរ">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="flex flex-col items-center w-full">
+                        ${cccBranchLayout === 'row8' ? '<div class="w-[2px] h-4 bg-slate-900"></div>' : ''}
+                        <div class="w-full border-2 border-slate-900 bg-white p-2 flex flex-col gap-1.5 min-h-[250px]">
+                            <div contenteditable="true" onblur="updateCccBranchTitle(${bIdx}, this.innerText)" class="cmc-editable font-moul text-xs text-center text-slate-950 pb-1 border-b border-slate-300 outline-none">${escapeHtml(br.title)}</div>
+                            <div class="space-y-1.5 flex-1">${rowsHtml}</div>
+                            <button type="button" onclick="addCccBranchRow(${bIdx})" class="no-print mt-1 w-full py-1 rounded bg-slate-100 hover:bg-sky-100 text-sky-800 text-[10px] font-bold transition">
+                                <i class="fa-solid fa-plus mr-0.5"></i> បន្ថែមជួរ
+                            </button>
+                        </div>
+                    </div>`;
+            };
+
+            const gridCls = cccBranchLayout === 'grid4' ? 'grid-cols-4 gap-3 mt-3' : 'grid-cols-8 gap-2';
+            treeEl.innerHTML = `
+                <div class="flex flex-col items-center w-full">
+                    <!-- President Box -->
+                    <div class="border-2 border-slate-900 bg-white px-6 py-2.5 text-center min-w-[210px]">
+                        <p class="font-moul text-sm text-slate-950">ប្រធាន</p>
+                        <p class="text-xs text-slate-700">( សិស្ស )</p>
+                        <p contenteditable="true" onblur="updateCccLeaderInline(0, this.innerText)" class="cmc-editable font-bold text-xs text-blue-900 mt-1 border-b border-dotted border-slate-600 px-2 min-h-[18px] outline-none">${escapeHtml(pres.name || '')}</p>
+                    </div>
+
+                    <!-- Connector to VP1 & VP2 -->
+                    <div class="w-[54%] flex flex-col items-center">
+                        <div class="w-[2px] h-5 bg-slate-900"></div>
+                        <div class="w-full h-[2px] bg-slate-900"></div>
+                        <div class="w-full flex justify-between">
+                            <div class="w-[2px] h-5 bg-slate-900"></div>
+                            <div class="w-[2px] h-5 bg-slate-900"></div>
+                        </div>
+                    </div>
+
+                    <!-- VP1 & VP2 Boxes -->
+                    <div class="w-[74%] grid grid-cols-2 gap-8 justify-items-center">
+                        <div class="border-2 border-slate-900 bg-white px-6 py-2.5 text-center min-w-[200px]">
+                            <p class="font-moul text-sm text-slate-950">អនុប្រធានទី១</p>
+                            <p class="text-xs text-slate-700">( សិស្ស )</p>
+                            <p contenteditable="true" onblur="updateCccLeaderInline(1, this.innerText)" class="cmc-editable font-bold text-xs text-blue-900 mt-1 border-b border-dotted border-slate-600 px-2 min-h-[18px] outline-none">${escapeHtml(vp1.name || '')}</p>
+                        </div>
+                        <div class="border-2 border-slate-900 bg-white px-6 py-2.5 text-center min-w-[200px]">
+                            <p class="font-moul text-sm text-slate-950">អនុប្រធានទី២</p>
+                            <p class="text-xs text-slate-700">( សិស្ស )</p>
+                            <p contenteditable="true" onblur="updateCccLeaderInline(2, this.innerText)" class="cmc-editable font-bold text-xs text-blue-900 mt-1 border-b border-dotted border-slate-600 px-2 min-h-[18px] outline-none">${escapeHtml(vp2.name || '')}</p>
+                        </div>
+                    </div>
+
+                    <!-- Connector down to 8 Sub-Branches -->
+                    <div class="w-[74%] grid grid-cols-2 gap-8 justify-items-center">
+                        <div class="w-[2px] h-5 bg-slate-900"></div>
+                        <div class="w-[2px] h-5 bg-slate-900"></div>
+                    </div>
+                    <div class="w-[90%] h-[2px] bg-slate-900"></div>
+
+                    <!-- 8 Sub-Branches Grid -->
+                    <div class="w-full grid ${gridCls}">
+                        ${branches.map((br, idx) => buildBranchBox(br, idx)).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateCccLeaderInline(idx, val) {
+            const data = getActiveCccData();
+            const clean = val.replace(/^\.+$/, '').trim();
+            if (data.members[idx]) data.members[idx].name = clean;
+            if (idx === 0 && clean) data.sigRightName = clean;
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function updateCccBranchTitle(bIdx, val) {
+            const data = getActiveCccData();
+            const branches = ensureCccBranches(data);
+            if (!branches[bIdx]) return;
+            branches[bIdx].title = val.trim() || `អនុសាខាទី${toKhmerDigits(bIdx + 1)}`;
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function updateCccBranchMember(bIdx, rIdx, field, val) {
+            const data = getActiveCccData();
+            const branches = ensureCccBranches(data);
+            if (!branches[bIdx] || !branches[bIdx].members[rIdx]) return;
+            const clean = val.replace(/^\.+$/, '').trim();
+            branches[bIdx].members[rIdx][field] = clean;
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function addCccBranchRow(bIdx) {
+            const data = getActiveCccData();
+            const branches = ensureCccBranches(data);
+            if (!branches[bIdx]) return;
+            branches[bIdx].members.push({ role: 'សមាជិក', name: '' });
+            renderCccBranchesView();
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function removeCccBranchRow(bIdx, rIdx) {
+            const data = getActiveCccData();
+            const branches = ensureCccBranches(data);
+            if (!branches[bIdx] || branches[bIdx].members.length <= 2) {
+                showToast('ត្រូវរក្សាទុកយ៉ាងតិច ២ ជួរ (ប្រធាន និងអនុប្រធាន)!', 'info');
+                return;
+            }
+            branches[bIdx].members.splice(rIdx, 1);
+            renderCccBranchesView();
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        // ==================== AUTO-FILL MEMBERS INTO 8 SUB-BRANCHES ====================
+        function refreshCccAutoModalInfo() {
+            const data = getActiveCccData();
+            const stList = Array.isArray(data.students) ? data.students : [];
+            const lbl = document.getElementById('cccAutoModalClassLabel');
+            const statusTxt = document.getElementById('cccAutoExcelStatusText');
+            if (lbl) lbl.textContent = activeCccClass;
+            if (statusTxt) {
+                statusTxt.innerHTML = stList.length
+                    ? `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> មានបញ្ជីសិស្ស Excel <strong>${toKhmerDigits(stList.length)} នាក់</strong> រួចរាល់សម្រាប់ថ្នាក់នេះ`
+                    : `<i class="fa-solid fa-circle-info text-amber-600 mr-1"></i> មិនទាន់បាន Upload បញ្ជីសិស្ស Excel ទេ (អាច Upload ឬ Paste ឈ្មោះខាងក្រោម)`;
+            }
+        }
+
+        function openCccAutoBranchModal() {
+            refreshCccAutoModalInfo();
+            document.getElementById('cccAutoNamesTextarea').value = '';
+            document.getElementById('cccAutoBranchModal').classList.remove('hidden');
+        }
+
+        function closeCccAutoBranchModal() {
+            document.getElementById('cccAutoBranchModal').classList.add('hidden');
+        }
+
+        function clearCccBranchesNames() {
+            const data = getActiveCccData();
+            const minRows = parseInt(document.getElementById('cccAutoMinRowsSelect')?.value || '8', 10);
+            data.branches = buildDefaultCccBranches(minRows);
+            renderCccBranchesView();
+            saveLocalCache();
+            triggerAutoSync();
+            showToast('បានសម្អាតឈ្មោះក្នុងអនុសាខាទាំង ៨ រួចរាល់!', 'info');
+        }
+
+        function populateCccBranchesFromNames(rawNames, options = {}) {
+            const data = getActiveCccData();
+            const fillLeaders = options.fillLeaders !== false;
+            const shuffle = !!options.shuffle;
+            const minRows = Math.max(4, parseInt(options.minRows, 10) || 8);
+
+            let names = rawNames.map(n => String(n || '').trim()).filter(Boolean);
+            if (!names.length) return 0;
+
+            if (shuffle) {
+                for (let i = names.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [names[i], names[j]] = [names[j], names[i]];
+                }
+            }
+
+            let pool = [...names];
+            if (fillLeaders && pool.length >= 3) {
+                if (data.members[0]) data.members[0].name = pool.shift();
+                if (data.members[1]) data.members[1].name = pool.shift();
+                if (data.members[2]) data.members[2].name = pool.shift();
+                if (data.members[0] && data.members[0].name) data.sigRightName = data.members[0].name;
+            }
+
+            // Distribute remaining students evenly across 8 sub-branches
+            const buckets = Array.from({ length: 8 }, () => []);
+            pool.forEach((name, idx) => {
+                buckets[idx % 8].push(name);
+            });
+
+            const maxBucket = Math.max(minRows, ...buckets.map(b => b.length));
+            data.branches = buckets.map((bNames, bIdx) => {
+                const members = [];
+                for (let r = 0; r < maxBucket; r++) {
+                    const role = r === 0 ? 'ប្រធាន' : (r === 1 ? 'អនុប្រធាន' : 'សមាជិក');
+                    members.push({ role, name: bNames[r] || '' });
+                }
+                return {
+                    title: (data.branches && data.branches[bIdx] && data.branches[bIdx].title) || `អនុសាខាទី${toKhmerDigits(bIdx + 1)}`,
+                    members
+                };
+            });
+
+            // Sync section leads & subMembers on the photo structure view as well
+            data.branches.forEach((br, bIdx) => {
+                const secMember = data.members[bIdx + 3];
+                if (secMember) {
+                    if (br.members[0] && br.members[0].name) secMember.name = br.members[0].name;
+                    secMember.subMembers = br.members.slice(1).map(m => m.name).filter(Boolean);
+                }
+            });
+
+            return names.length;
+        }
+
+        function runCccAutoFillBranches() {
+            const data = getActiveCccData();
+            const pasted = (document.getElementById('cccAutoNamesTextarea').value || '')
+                .split(/\r?\n/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            let sourceNames = pasted;
+            if (!sourceNames.length && Array.isArray(data.students) && data.students.length) {
+                sourceNames = data.students.map(st => st.name).filter(Boolean);
+            } else if (pasted.length) {
+                data.students = pasted.map(name => ({ name, gender: '' }));
+            }
+
+            if (!sourceNames.length) {
+                showToast('សូម Upload បញ្ជីសិស្ស Excel ឬបិទភ្ជាប់បញ្ជីឈ្មោះសិស្សជាមុនសិន!', 'error');
+                return;
+            }
+
+            const fillLeaders = document.getElementById('cccAutoFillLeadersCheck').checked;
+            const shuffle = document.getElementById('cccAutoShuffleCheck').checked;
+            const minRows = parseInt(document.getElementById('cccAutoMinRowsSelect').value, 10) || 8;
+
+            const total = populateCccBranchesFromNames(sourceNames, { fillLeaders, shuffle, minRows });
+            closeCccAutoBranchModal();
+            switchCccSubView('branches');
+            renderCccView();
+            saveLocalCache();
+            triggerAutoSync();
+            showToast(`បាន Auto បែងចែកសិស្ស ${toKhmerDigits(total)} នាក់ ចូលអនុសាខាទាំង ៨ ជោគជ័យ!`, 'success');
+        }
+
         function renderCccView() {
             populateCccClassSelect();
             const data = getActiveCccData();
+            if (!Array.isArray(data.students)) data.students = [];
+            ensureCccBranches(data);
             const selCount = document.getElementById('cccCandidateCountSelect');
             if (selCount) selCount.value = String(data.memberCount || data.members.length);
+
+            const distBtn = document.getElementById('cccAutoDistributeBtn');
+            const stBadge = document.getElementById('cccStudentCountBadge');
+            if (distBtn && stBadge) {
+                stBadge.textContent = toKhmerDigits(data.students.length);
+                distBtn.classList.toggle('hidden', data.students.length === 0);
+            }
 
             document.getElementById('cccOrgName').textContent = data.orgName || 'ក្រុមប្រឹក្សាកុមារកម្ពុជា';
             document.getElementById('cccHdrSchool').textContent = data.schoolName || schoolConfig.school;
@@ -8822,16 +9296,46 @@ function doGet(e) {
                     <p class="font-moul text-[11px] text-red-700 mt-1">${escapeHtml(m.role)}</p>
                 </div>`;
 
-            const buildSectionCard = (m, idx) => `
-                <div onclick="openCccMemberModal('member', ${idx})" class="ccc-card-section rounded-xl p-2.5 flex flex-col items-center text-center select-none">
-                    <div class="w-[54px] h-[64px] rounded-md border-2 border-white shadow overflow-hidden bg-white shrink-0">
-                        ${m.photo ? `<img src="${m.photo}" class="w-full h-full object-cover">` : `<div class="w-full h-full bg-emerald-100 flex items-center justify-center text-emerald-500"><i class="fa-solid fa-child-reaching text-xl"></i></div>`}
+            const buildSectionCard = (m, idx) => {
+                if (!Array.isArray(m.subMembers)) m.subMembers = [];
+                const subItemsHtml = m.subMembers.length
+                    ? m.subMembers.map((stName, sIdx) => `
+                        <div class="flex items-center justify-between gap-1 bg-white/95 border border-emerald-200 rounded px-1.5 py-0.5 text-left">
+                            <span class="text-[10px] font-bold text-emerald-800 shrink-0">${toKhmerDigits(sIdx + 1)}.</span>
+                            <span contenteditable="true" onclick="event.stopPropagation()" onblur="updateCccSubMemberName(${idx}, ${sIdx}, this.innerText)" class="cmc-editable flex-1 text-[10.5px] font-medium text-slate-800 leading-tight outline-none">${escapeHtml(stName)}</span>
+                            <button type="button" onclick="event.stopPropagation(); removeCccSubMember(${idx}, ${sIdx})" class="no-print text-red-400 hover:text-red-600 text-[10px] px-0.5 shrink-0" title="លុបឈ្មោះ">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `).join('')
+                    : `<p class="text-[10px] text-emerald-700/70 italic py-1">មិនទាន់មានឈ្មោះអនុសាខា</p>`;
+
+                return `
+                <div class="ccc-card-section rounded-xl p-2.5 flex flex-col items-center text-center select-none">
+                    <div onclick="openCccMemberModal('member', ${idx})" class="w-full flex flex-col items-center cursor-pointer">
+                        <div class="w-[54px] h-[64px] rounded-md border-2 border-white shadow overflow-hidden bg-white shrink-0">
+                            ${m.photo ? `<img src="${m.photo}" class="w-full h-full object-cover">` : `<div class="w-full h-full bg-emerald-100 flex items-center justify-center text-emerald-500"><i class="fa-solid fa-child-reaching text-xl"></i></div>`}
+                        </div>
+                        <div class="w-full bg-white rounded-md border border-emerald-300 px-1.5 py-1 mt-1.5">
+                            <p class="font-bold text-xs text-slate-900 truncate">${escapeHtml(m.name || '................')}</p>
+                        </div>
+                        <p class="text-[10.5px] font-semibold text-emerald-950 mt-1.5 leading-snug">${escapeHtml(m.role)}</p>
                     </div>
-                    <div class="w-full bg-white rounded-md border border-emerald-300 px-1.5 py-1 mt-1.5">
-                        <p class="font-bold text-xs text-slate-900 truncate">${escapeHtml(m.name || '................')}</p>
+
+                    <!-- Sub-Branch Member List (អនុសាខាតាមផ្នែក) -->
+                    <div class="w-full mt-2 pt-2 border-t border-emerald-400/60 space-y-1">
+                        <div class="flex items-center justify-between gap-1 px-0.5">
+                            <span class="text-[10px] font-bold text-emerald-900">អនុសាខា (${toKhmerDigits(m.subMembers.length)} នាក់)</span>
+                            <button type="button" onclick="openCccSubMemberModal(${idx})" class="no-print px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[9.5px] font-bold flex items-center gap-0.5 shadow-sm">
+                                <i class="fa-solid fa-plus"></i> បន្ថែមឈ្មោះ
+                            </button>
+                        </div>
+                        <div class="space-y-1 max-h-[210px] overflow-y-auto pr-0.5">
+                            ${subItemsHtml}
+                        </div>
                     </div>
-                    <p class="text-[10.5px] font-semibold text-emerald-950 mt-1.5 leading-snug">${escapeHtml(m.role)}</p>
                 </div>`;
+            };
 
             const pres = data.members[0] || { role: 'ប្រធាន', name: '', photo: '' };
             const vp1 = data.members[1] || { role: 'អនុប្រធានទី១', name: '', photo: '' };
@@ -8876,17 +9380,25 @@ function doGet(e) {
             document.getElementById('cccSigRightLunar').textContent = data.sigRightLunar || '';
             document.getElementById('cccSigRightSolar').textContent = data.sigRightSolar || '';
             document.getElementById('cccSigRightRole').textContent = data.sigRightRole || 'ប្រធានក្រុមប្រឹក្សាកុមារ';
-            document.getElementById('cccSigRightName').textContent = data.sigRightName || pres.name || '';
+            document.getElementById('cccSigRightName').textContent = data.sigRightName || '';
+
+            // 4. Keep 8 Sub-Branches View & School-Level View synced as well
+            renderCccBranchesView();
+            renderCccSchoolLevelView();
         }
 
         // CCC Member Modal
         function openCccMemberModal(type, idx) {
             const data = getActiveCccData();
-            const list = type === 'advisor' ? data.advisors : data.members;
+            let list;
+            if (type === 'advisor') list = data.advisors;
+            else if (type === 'schoolLevel') list = ensureCccSchoolLevelData().members;
+            else list = data.members;
             const m = list[idx]; if (!m) return;
             document.getElementById('editCccType').value = type;
             document.getElementById('editCccIndex').value = String(idx);
-            document.getElementById('cccModalTitle').innerHTML = `<i class="fa-solid fa-children text-amber-300"></i> កែសម្រួល (${escapeHtml(activeCccClass)})`;
+            const modalSubtitle = type === 'schoolLevel' ? 'កម្រិតសាលារៀន' : activeCccClass;
+            document.getElementById('cccModalTitle').innerHTML = `<i class="fa-solid fa-children text-amber-300"></i> កែសម្រួល (${escapeHtml(modalSubtitle)})`;
             document.getElementById('cccNameInput').value = m.name || '';
             document.getElementById('cccRoleInput').value = m.role || '';
             currentCccPhoto = m.photo || '';
@@ -8894,6 +9406,15 @@ function doGet(e) {
             document.getElementById('cccStaffPickerWrap').classList.toggle('hidden', type !== 'advisor');
             document.getElementById('cccStaffPicker').innerHTML = `<option value="">-- ជ្រើសរើសពីបញ្ជីបុគ្គលិក --</option>` +
                 staffList.map((s, i) => `<option value="${i}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('');
+
+            const stList = Array.isArray(data.students) ? data.students : [];
+            const stWrap = document.getElementById('cccStudentPickerWrap');
+            const stPicker = document.getElementById('cccStudentPicker');
+            if (stWrap && stPicker) {
+                stWrap.classList.toggle('hidden', (type !== 'member' && type !== 'schoolLevel') || stList.length === 0);
+                stPicker.innerHTML = `<option value="">-- ជ្រើសរើសសិស្សពី Excel (${toKhmerDigits(stList.length)} នាក់) --</option>` +
+                    stList.map((st, i) => `<option value="${i}">${toKhmerDigits(i + 1)}. ${escapeHtml(st.name)}${st.gender ? ' (' + escapeHtml(st.gender) + ')' : ''}</option>`).join('');
+            }
             document.getElementById('cccMemberModal').classList.remove('hidden');
         }
         function closeCccMemberModal() { document.getElementById('cccMemberModal').classList.add('hidden'); }
@@ -8903,8 +9424,15 @@ function doGet(e) {
             document.getElementById('cccNameInput').value = s.name;
             if (s.photo) { currentCccPhoto = s.photo; updateCccPhotoUI(); }
         }
+        function pickStudentForCcc(val) {
+            if (val === '') return;
+            const data = getActiveCccData();
+            const st = (data.students || [])[parseInt(val, 10)]; if (!st) return;
+            document.getElementById('cccNameInput').value = st.name;
+        }
         function updateCccPhotoUI() {
             const p = document.getElementById('cccPhotoPreview'), ph = document.getElementById('cccPhotoPlaceholder'), cl = document.getElementById('clearCccPhotoBtn');
+            if (!p || !ph || !cl) return;
             if (currentCccPhoto) { p.src = currentCccPhoto; p.classList.remove('hidden'); ph.classList.add('hidden'); cl.classList.remove('hidden'); }
             else { p.src = ''; p.classList.add('hidden'); ph.classList.remove('hidden'); cl.classList.add('hidden'); }
         }
@@ -8916,25 +9444,6 @@ function doGet(e) {
             e.target.value = '';
         }
         function clearCccModalPhoto() { currentCccPhoto = ''; updateCccPhotoUI(); }
-        function saveCccMember(e) {
-            e.preventDefault();
-            const data = getActiveCccData();
-            const type = document.getElementById('editCccType').value;
-            const idx = parseInt(document.getElementById('editCccIndex').value, 10);
-            const list = type === 'advisor' ? data.advisors : data.members;
-            if (idx < 0 || idx >= list.length) return;
-            list[idx] = {
-                name: document.getElementById('cccNameInput').value.trim(),
-                role: document.getElementById('cccRoleInput').value.trim(),
-                photo: currentCccPhoto
-            };
-            if (type === 'member' && idx === 0 && list[0].name) data.sigRightName = list[0].name;
-            closeCccMemberModal();
-            renderCccView();
-            saveLocalCache();
-            showToast('បានរក្សាទុកព័ត៌មានក្រុមប្រឹក្សាកុមាររួចរាល់!', 'success');
-            triggerAutoSync();
-        }
 
         // CCC QR Code, Link & Voting Functions
         function updateCccVoteStatusAlert() {
@@ -9717,6 +10226,7 @@ function doGet(e) {
         }
         async function loadFromGoogleSheet() {
             if (!googleSheetUrl) { showToast('សូមបញ្ចូល URL ជាមុនសិន!', 'error'); return; }
+            showToast('កំពុងទាញទិន្នន័យពី Google Sheet...', 'info');
             try {
                 const res = await fetch(googleSheetUrl);
                 const data = await res.json();
@@ -9729,237 +10239,514 @@ function doGet(e) {
                         academicYearsData = data.academicYearsData;
                         Object.keys(academicYearsData).forEach(yr => {
                             if (academicYearsData[yr] && Array.isArray(academicYearsData[yr].staffList)) {
-                                const resFix = repairCorruptedStaffArray(academicYearsData[yr].staffList);
-                                academicYearsData[yr].staffList = resFix.list;
-                                if (resFix.repaired) anyRepaired = true;
+                                const rep = repairCorruptedStaffArray(academicYearsData[yr].staffList);
+                                academicYearsData[yr].staffList = rep.list;
+                                if (rep.repaired) anyRepaired = true;
                             }
                         });
-                        academicYearsList = (Array.isArray(data.academicYearsList) && data.academicYearsList.length)
-                            ? data.academicYearsList
-                            : Object.keys(academicYearsData);
-                        activeAcademicYear = (data.activeAcademicYear && academicYearsData[data.activeAcademicYear])
-                            ? data.activeAcademicYear
-                            : academicYearsList[0];
-                        loadYearSnapshot(activeAcademicYear);
-                    } else {
-                        if (Array.isArray(data.staff) && data.staff.length) {
-                            const resFix = repairCorruptedStaffArray(data.staff);
-                            staffList = resFix.list;
-                            if (resFix.repaired) anyRepaired = true;
-                            hasScannedData = true;
+                        if (Array.isArray(data.academicYearsList) && data.academicYearsList.length) {
+                            academicYearsList = data.academicYearsList;
+                        } else {
+                            academicYearsList = Object.keys(academicYearsData);
                         }
+                        if (data.activeAcademicYear && academicYearsData[data.activeAcademicYear]) {
+                            activeAcademicYear = data.activeAcademicYear;
+                        } else if (!academicYearsData[activeAcademicYear]) {
+                            activeAcademicYear = academicYearsList[0] || activeAcademicYear;
+                        }
+                        loadYearSnapshot(activeAcademicYear);
+                    } else if (Array.isArray(data.staff) && data.staff.length) {
+                        const rep = repairCorruptedStaffArray(data.staff);
+                        staffList = rep.list;
+                        if (rep.repaired) anyRepaired = true;
+                        hasScannedData = true;
                         if (Array.isArray(data.healthCommittee) && data.healthCommittee.length) healthCommittee = data.healthCommittee;
-                        if (Array.isArray(data.smcCommittee) && data.smcCommittee.length) { smcCommittee = data.smcCommittee; smcCandidateCount = smcCommittee.length; }
+                        if (Array.isArray(data.smcCommittee) && data.smcCommittee.length) {
+                            smcCommittee = data.smcCommittee;
+                            smcCandidateCount = smcCommittee.length;
+                        }
                         if (Array.isArray(data.smcCandidates) && data.smcCandidates.length) smcCandidates = data.smcCandidates;
-                        if (data.cmcClasses && Object.keys(data.cmcClasses).length) { cmcClasses = data.cmcClasses; if (!cmcClasses[activeCmcClass]) activeCmcClass = Object.keys(cmcClasses)[0]; }
-                        if (data.cccClasses && Object.keys(data.cccClasses).length) { cccClasses = data.cccClasses; if (!cccClasses[activeCccClass]) activeCccClass = Object.keys(cccClasses)[0]; }
+                        if (data.cmcClasses && Object.keys(data.cmcClasses).length) {
+                            cmcClasses = data.cmcClasses;
+                            activeCmcClass = Object.keys(cmcClasses)[0];
+                        }
+                        if (data.cccClasses && Object.keys(data.cccClasses).length) {
+                            cccClasses = data.cccClasses;
+                            activeCccClass = Object.keys(cccClasses)[0];
+                        }
+                        initDefaultCmcClasses();
+                        initDefaultCccClasses();
+                        snapshotCurrentYear();
                     }
+
                     renderAll();
                     closeSheetModal();
-                    if (!document.getElementById('yearSearchModal').classList.contains('hidden')) {
-                        renderYearSearchList();
-                    }
-                    if (anyRepaired) {
-                        // Push cleaned names/roles back to Google Sheet automatically
-                        syncToGoogleSheet(false);
-                        showToast('បានទាញ និងជួសជុលឈ្មោះ/តួនាទីពី Google Sheet ឱ្យត្រឹមត្រូវវិញហើយ!', 'success');
-                    } else {
-                        showToast('បានទាញទិន្នន័យពី Google Sheet ជោគជ័យ!', 'success');
-                    }
+                    showToast('បានទាញទិន្នន័យពី Google Sheet ជោគជ័យ!', 'success');
+                    if (anyRepaired) syncToGoogleSheet(false);
+                } else {
+                    showToast('មិនអាចអានទិន្នន័យពី Sheet បានទេ!', 'error');
                 }
             } catch (e) {
-                showToast('មិនអាចទាញទិន្នន័យពី Google Sheet បានទេ!', 'error');
+                showToast('មានបញ្ហាក្នុងការទាញទិន្នន័យពី Google Sheet!', 'error');
             }
         }
 
-        // ==================== EXPORT PNG, CSV & ISOLATED PRINT ====================
-        async function exportBannerImage(elementId, fileName) {
+        // ==================== SMC MEMBER MODAL & VOTE STATUS HELPERS ====================
+        function openSmcMemberModal(idx) {
+            const m = smcCommittee[idx]; if (!m) return;
+            document.getElementById('editSmcIndex').value = String(idx);
+            document.getElementById('smcModalTitle').innerHTML = `<i class="fa-solid fa-people-group text-amber-200"></i> បំពេញព័ត៌មាន៖ ${escapeHtml(m.role)}`;
+            document.getElementById('smcRoleInput').value = m.role || '';
+            document.getElementById('smcNameInput').value = m.name || '';
+            document.getElementById('smcSubtitleInput').value = m.subtitle || '';
+            currentSmcPhoto = m.photo || '';
+            updateSmcPhotoUI();
+            document.getElementById('smcStaffPicker').innerHTML = `<option value="">-- ជ្រើសរើសបុគ្គលិក --</option>` +
+                staffList.map((s, i) => `<option value="${i}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('');
+            document.getElementById('smcMemberModal').classList.remove('hidden');
+        }
+        function closeSmcMemberModal() { document.getElementById('smcMemberModal').classList.add('hidden'); }
+        function pickStaffForSmc(val) {
+            if (val === '') return;
+            const s = staffList[parseInt(val, 10)]; if (!s) return;
+            document.getElementById('smcNameInput').value = s.name;
+            if (s.photo) { currentSmcPhoto = s.photo; updateSmcPhotoUI(); }
+        }
+        function updateSmcPhotoUI() {
+            const p = document.getElementById('smcPhotoPreview'), ph = document.getElementById('smcPhotoPlaceholder'), cl = document.getElementById('clearSmcPhotoBtn');
+            if (!p || !ph || !cl) return;
+            if (currentSmcPhoto) { p.src = currentSmcPhoto; p.classList.remove('hidden'); ph.classList.add('hidden'); cl.classList.remove('hidden'); }
+            else { p.src = ''; p.classList.add('hidden'); ph.classList.remove('hidden'); cl.classList.add('hidden'); }
+        }
+        function handleSmcPhotoUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => compressImage(ev.target.result, 240, 300, c => { currentSmcPhoto = c; updateSmcPhotoUI(); });
+            r.readAsDataURL(f);
+            e.target.value = '';
+        }
+        function clearSmcModalPhoto() { currentSmcPhoto = ''; updateSmcPhotoUI(); }
+        function saveSmcMember(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('editSmcIndex').value, 10);
+            if (idx < 0 || idx >= smcCommittee.length) return;
+            smcCommittee[idx] = {
+                role: document.getElementById('smcRoleInput').value.trim() || 'សមាជិក',
+                name: document.getElementById('smcNameInput').value.trim(),
+                subtitle: document.getElementById('smcSubtitleInput').value.trim(),
+                photo: currentSmcPhoto
+            };
+            closeSmcMemberModal();
+            syncSmcAdminDocsFromMembers(true);
+            renderSmcCommittee();
+            saveLocalCache();
+            showToast('បានរក្សាទុកព័ត៌មានសមាជិក គ.គ.ស រួចរាល់!', 'success');
+            triggerAutoSync();
+        }
+        function updateSmcVoteStatusAlert() {
+            const box = document.getElementById('smcVoteStatusAlert');
+            if (!box) return;
+            if (googleSheetUrl && googleSheetUrl.startsWith('https://script.google.com/')) {
+                box.className = 'rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2';
+                box.innerHTML = `<span><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> <strong>បានភ្ជាប់ Google Sheet រួចរាល់!</strong> លីង និង QR Code នេះអាចស្កេនបោះឆ្នោតលើទូរស័ព្ទគ្រប់គ្រឿងបាន។</span>
+                    <button type="button" onclick="syncToGoogleSheet(true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">បញ្ជូនបេក្ខភាពទៅ Sheet</button>`;
+            } else {
+                box.className = 'rounded-xl p-3 text-xs border bg-amber-50 border-amber-300 text-amber-900 flex flex-wrap items-center justify-between gap-2';
+                box.innerHTML = `<span><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> <strong>មិនទាន់ភ្ជាប់ Google Sheet ទេ!</strong> សូមភ្ជាប់ Google Sheet ឬបិទភ្ជាប់លីង Google Form ខាងក្រោម។</span>
+                    <button type="button" onclick="closeSmcVoteModal(); openSheetModal();" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ភ្ជាប់ Google Sheet</button>`;
+            }
+        }
+
+        // ==================== EXPORT PNG, PRINT, EXCEL & CSV ====================
+        async function exportBannerImage(elementId, filePrefix) {
             const el = document.getElementById(elementId);
-            if (!el) return;
-            showToast('កំពុងបង្កើតរូបភាព PNG...', 'info');
+            if (!el || typeof html2canvas === 'undefined') {
+                showToast('មិនអាចបង្កើតរូបភាព PNG បានទេ!', 'error');
+                return;
+            }
+            showToast('កំពុងបង្កើតរូបភាព PNG គុណភាពខ្ពស់...', 'info');
             try {
-                const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: null });
-                const link = document.createElement('a');
-                link.download = `${fileName}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
+                const canvas = await html2canvas(el, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    ignoreElements: node => node.classList && node.classList.contains('no-print')
+                });
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `${filePrefix}_${activeAcademicYear}.png`;
+                a.click();
                 showToast('ទាញយករូបភាព PNG ជោគជ័យ!', 'success');
-            } catch (err) {
-                showToast('មានបញ្ហាក្នុងការបង្កើតរូប PNG!', 'error');
+            } catch (e) {
+                showToast('មានបញ្ហាក្នុងការទាញយករូបភាព PNG!', 'error');
             }
         }
 
-        function printBanner(bannerId, sectionId) {
+        function printBanner(elementId, sectionId) {
             const sec = document.getElementById(sectionId);
-            const banner = document.getElementById(bannerId);
-            if (!sec || !banner) return;
-
-            document.body.classList.add('printing-active');
+            if (!sec) { window.print(); return; }
+            document.querySelectorAll('section.print-target-section').forEach(s => s.classList.remove('print-target-section'));
             sec.classList.add('print-target-section');
-
-            // Auto-fit banner to single page width
-            const targetW = bannerId === 'healthBannerArea' ? 760 : ((bannerId === 'cmcBannerArea' || bannerId === 'cmcMinutesArea' || bannerId === 'cmcDecisionArea' || bannerId === 'smcMinutesArea' || bannerId === 'smcDecisionArea') ? 820 : (bannerId === 'cccBannerArea' ? 960 : 1050));
-            const actualW = banner.scrollWidth || targetW;
-            const prevZoom = banner.style.zoom;
-            if (actualW > targetW) banner.style.zoom = (targetW / actualW).toFixed(3);
-
-            const cleanup = () => {
+            document.body.classList.add('printing-active');
+            window.print();
+            setTimeout(() => {
                 document.body.classList.remove('printing-active');
                 sec.classList.remove('print-target-section');
-                banner.style.zoom = prevZoom;
-                window.removeEventListener('afterprint', cleanup);
-            };
-            window.addEventListener('afterprint', cleanup);
-            setTimeout(() => { window.print(); setTimeout(cleanup, 1000); }, 150);
-        }
-
-        function exportStaffCSV() {
-            const header = ['ល.រ','អត្តលេខ','គោត្តនាម-នាម','ភេទ','ថ្ងៃខែឆ្នាំកំណើត','ប្រភេទ','មុខតំណែង','ថ្នាក់បង្រៀន','ចំនួនសិស្ស','ស្ថានភាព','សញ្ញាបត្រ','លេខទូរស័ព្ទ','ផ្សេងៗ'];
-            const rows = staffList.map((s, i) => [i + 1, s.code, s.name, s.gender, s.dob, s.type, s.role, s.className, s.students, s.status, s.degree, s.phone || '', s.notes]);
-            const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'បញ្ជីបុគ្គលិកសាលា.csv';
-            a.click();
+            }, 500);
         }
 
         function exportToExcel() {
-            const header = ['ល.រ','អត្តលេខ','គោត្តនាម-នាម','ភេទ','ថ្ងៃខែឆ្នាំកំណើត','ប្រភេទ','មុខតំណែង','ថ្នាក់បង្រៀន','ចំនួនសិស្ស','ស្ថានភាព','កម្រិតសញ្ញាបត្រ','លេខទូរស័ព្ទ','ផ្សេងៗ'];
-            const rows = (staffList && staffList.length)
-                ? staffList.map((s, i) => [i + 1, s.code || '', s.name || '', s.gender || '', s.dob || '', s.type || '', s.role || '', s.className || '', s.students || 0, s.status || '', s.degree || '', s.phone || '', s.notes || ''])
-                : [[1, '', '', 'ប្រុស/ស្រី', 'dd/mm/yyyy', 'ក្របខ័ណ្ឌ/កិច្ចសន្យា', 'នាយក/គ្រូបង្រៀន', '', 0, 'បំរើការងារ', '', '', '']];
-
-            const fileName = `បញ្ជីបុគ្គលិក_${activeAcademicYear || 'សាលា'}`;
-            try {
-                if (window.XLSX) {
-                    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
-                    ws['!cols'] = [
-                        { wch: 6 }, { wch: 15 }, { wch: 22 }, { wch: 8 }, { wch: 14 },
-                        { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 16 },
-                        { wch: 20 }, { wch: 14 }, { wch: 22 }
-                    ];
-                    const wb = XLSX.utils.book_new();
-                    XLSX.utils.book_append_sheet(wb, ws, 'បញ្ជីបុគ្គលិក');
-                    XLSX.writeFile(wb, `${fileName}.xlsx`);
-                    showToast(staffList.length ? 'បាននាំចេញឯកសារ Excel (.xlsx) ជោគជ័យ!' : 'បាននាំចេញគំរូឯកសារ Excel (.xlsx) ជោគជ័យ!', 'success');
-                    return;
-                }
-            } catch (err) {
-                // Fallback to UTF-8 BOM CSV if SheetJS is unavailable
+            if (!window.XLSX) {
+                showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error');
+                return;
             }
-            const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `${fileName}.csv`;
-            a.click();
-            showToast('បាននាំចេញឯកសារ Excel (CSV) ជោគជ័យ!', 'success');
+            const rows = (staffList.length ? staffList : DEFAULT_TALO_STAFF).map((s, i) => ({
+                'ល.រ': i + 1,
+                'អត្តលេខ': s.code || '',
+                'គោត្តនាម-នាម': s.name || '',
+                'ភេទ': s.gender || '',
+                'ថ្ងៃខែឆ្នាំកំណើត': s.dob || '',
+                'ប្រភេទ': s.type || '',
+                'តួនាទី': s.role || '',
+                'ថ្នាក់បង្រៀន': s.className || '',
+                'ចំនួនសិស្ស': s.students || 0,
+                'ស្ថានភាព': s.status || '',
+                'សញ្ញាបត្រ': s.degree || '',
+                'លេខទូរស័ព្ទ': s.phone || '',
+                'ផ្សេងៗ': s.notes || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'StaffList');
+            XLSX.writeFile(wb, `បញ្ជីបុគ្គលិក_${activeAcademicYear}.xlsx`);
+            showToast('បាននាំចេញឯកសារ Excel ជោគជ័យ!', 'success');
         }
 
-        // ==================== UPLOAD & IMPORT EXCEL FILE ====================
         async function handleExcelUpload(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
             if (!file) return;
-
             if (!window.XLSX) {
-                showToast('មិនអាចផ្ទុកបណ្ណាល័យអាន Excel (SheetJS) បានទេ សូមពិនិត្យអ៊ីនធឺណិត!', 'error');
+                showToast('មិនអាចផ្ទុកបណ្ណាល័យអាន Excel បានទេ!', 'error');
                 return;
             }
-
             try {
                 const buf = await file.arrayBuffer();
-                const workbook = XLSX.read(buf, { type: 'array' });
-                const firstSheetName = workbook.SheetNames[0];
-                if (!firstSheetName) {
+                const wb = XLSX.read(buf, { type: 'array' });
+                const sheet = wb.Sheets[wb.SheetNames[0]];
+                const jsonRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                if (!jsonRows.length) {
+                    showToast('ឯកសារ Excel នេះមិនមានទិន្នន័យទេ!', 'error');
+                    return;
+                }
+                const parsed = jsonRows.map((r, i) => {
+                    const name = String(r['គោត្តនាម-នាម'] || r['គោត្តនាម និងនាម'] || r['ឈ្មោះ'] || r['Name'] || '').trim();
+                    if (!name) return null;
+                    const role = String(r['តួនាទី'] || r['មុខតំណែង'] || r['Role'] || 'គ្រូបង្រៀន').trim();
+                    return {
+                        code: String(r['អត្តលេខ'] || r['អត្តលេខមន្ត្រី'] || r['Code'] || '').trim(),
+                        name,
+                        gender: String(r['ភេទ'] || r['Gender'] || 'ប្រុស').trim(),
+                        dob: String(r['ថ្ងៃខែឆ្នាំកំណើត'] || r['DOB'] || '').trim(),
+                        type: String(r['ប្រភេទ'] || r['ក្របខណ្ឌ'] || r['Type'] || 'ក្របខ័ណ្ឌ').trim(),
+                        role,
+                        tier: inferTierFromRole(role, ''),
+                        className: String(r['ថ្នាក់បង្រៀន'] || r['ថ្នាក់ទី'] || r['ClassName'] || '').trim(),
+                        students: Number(r['ចំនួនសិស្ស'] || r['សិស្ស'] || r['Students']) || 0,
+                        status: String(r['ស្ថានភាព'] || r['Status'] || 'បំរើការងារ').trim(),
+                        degree: String(r['សញ្ញាបត្រ'] || r['កម្រិតសញ្ញាបត្រ'] || r['Degree'] || '').trim(),
+                        phone: String(r['លេខទូរស័ព្ទ'] || r['Phone'] || '').trim(),
+                        notes: String(r['ផ្សេងៗ'] || r['កំណត់សម្គាល់'] || r['Notes'] || '').trim()
+                    };
+                }).filter(Boolean);
+
+                if (!parsed.length) {
+                    showToast('រកមិនឃើញឈ្មោះបុគ្គលិកក្នុងឯកសារ Excel នេះទេ!', 'error');
+                    return;
+                }
+                applyScannedStaffResult(parsed);
+                showToast(`បាន Upload ឯកសារ Excel (${toKhmerDigits(parsed.length)} នាក់) ជោគជ័យ!`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអានឯកសារ Excel៖ ' + (err.message || err), 'error');
+            }
+        }
+
+        function exportStaffCSV() {
+            exportToExcel();
+        }
+
+        function saveCccMember(e) {
+            e.preventDefault();
+            const data = getActiveCccData();
+            const type = document.getElementById('editCccType').value;
+            const idx = parseInt(document.getElementById('editCccIndex').value, 10);
+            if (type === 'schoolLevel') {
+                const sch = ensureCccSchoolLevelData();
+                if (idx < 0 || idx >= sch.members.length) return;
+                sch.members[idx] = {
+                    name: document.getElementById('cccNameInput').value.trim(),
+                    role: document.getElementById('cccRoleInput').value.trim(),
+                    photo: currentCccPhoto
+                };
+                closeCccMemberModal();
+                renderCccSchoolLevelView();
+                saveLocalCache();
+                showToast('បានរក្សាទុកព័ត៌មានក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀនរួចរាល់!', 'success');
+                triggerAutoSync();
+                return;
+            }
+            const list = type === 'advisor' ? data.advisors : data.members;
+            if (idx < 0 || idx >= list.length) return;
+            const prevSubMembers = (list[idx] && Array.isArray(list[idx].subMembers)) ? list[idx].subMembers : (type === 'member' && idx >= 3 ? [] : undefined);
+            list[idx] = {
+                name: document.getElementById('cccNameInput').value.trim(),
+                role: document.getElementById('cccRoleInput').value.trim(),
+                photo: currentCccPhoto,
+                ...(prevSubMembers !== undefined ? { subMembers: prevSubMembers } : {})
+            };
+            if (type === 'member' && idx === 0 && list[0].name) data.sigRightName = list[0].name;
+            closeCccMemberModal();
+            renderCccView();
+            saveLocalCache();
+            showToast('បានរក្សាទុកព័ត៌មានក្រុមប្រឹក្សាកុមាររួចរាល់!', 'success');
+            triggerAutoSync();
+        }
+
+        // ==================== CCC SUB-BRANCH MANAGEMENT & EXCEL STUDENT UPLOAD ====================
+        function openCccSubMemberModal(sectionIdx) {
+            const data = getActiveCccData();
+            const sec = data.members[sectionIdx];
+            if (!sec) return;
+            document.getElementById('cccSubSectionIndex').value = String(sectionIdx);
+            document.getElementById('cccSubMemberModalTitle').innerHTML = `<i class="fa-solid fa-user-plus text-amber-300"></i> បន្ថែមសមាជិក៖ ${escapeHtml(sec.role)}`;
+            document.getElementById('cccSubNamesInput').value = '';
+
+            const stList = Array.isArray(data.students) ? data.students : [];
+            const wrap = document.getElementById('cccSubExcelPickerWrap');
+            const sel = document.getElementById('cccSubExcelSelect');
+            if (wrap && sel) {
+                wrap.classList.toggle('hidden', stList.length === 0);
+                sel.innerHTML = `<option value="">-- ជ្រើសរើសសិស្ស (${toKhmerDigits(stList.length)} នាក់) --</option>` +
+                    stList.map((st, i) => `<option value="${i}">${toKhmerDigits(i + 1)}. ${escapeHtml(st.name)}${st.gender ? ' (' + escapeHtml(st.gender) + ')' : ''}</option>`).join('');
+            }
+            document.getElementById('cccSubMemberModal').classList.remove('hidden');
+        }
+
+        function closeCccSubMemberModal() {
+            document.getElementById('cccSubMemberModal').classList.add('hidden');
+        }
+
+        function addSelectedExcelStudentToSubBranch() {
+            const idx = parseInt(document.getElementById('cccSubSectionIndex').value, 10);
+            const selVal = document.getElementById('cccSubExcelSelect').value;
+            if (selVal === '') { showToast('សូមជ្រើសរើសឈ្មោះសិស្សជាមុនសិន!', 'error'); return; }
+            const data = getActiveCccData();
+            const st = (data.students || [])[parseInt(selVal, 10)];
+            const sec = data.members[idx];
+            if (!st || !sec) return;
+            if (!Array.isArray(sec.subMembers)) sec.subMembers = [];
+            if (!sec.subMembers.includes(st.name)) {
+                sec.subMembers.push(st.name);
+                renderCccView();
+                saveLocalCache();
+                triggerAutoSync();
+                showToast(`បានបន្ថែម "${st.name}" ចូលអនុសាខាជោគជ័យ!`, 'success');
+            } else {
+                showToast(`"${st.name}" មាននៅក្នុងផ្នែកនេះរួចហើយ!`, 'info');
+            }
+        }
+
+        function saveCccSubMember(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('cccSubSectionIndex').value, 10);
+            const data = getActiveCccData();
+            const sec = data.members[idx];
+            if (!sec) return;
+            const rawLines = (document.getElementById('cccSubNamesInput').value || '')
+                .split(/\r?\n/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            if (!rawLines.length) {
+                showToast('សូមបញ្ចូលឈ្មោះសិស្សយ៉ាងតិច ១ នាក់!', 'error');
+                return;
+            }
+            if (!Array.isArray(sec.subMembers)) sec.subMembers = [];
+            rawLines.forEach(name => sec.subMembers.push(name));
+            closeCccSubMemberModal();
+            renderCccView();
+            saveLocalCache();
+            triggerAutoSync();
+            showToast(`បានបន្ថែមសមាជិក ${toKhmerDigits(rawLines.length)} នាក់ ចូលអនុសាខាជោគជ័យ!`, 'success');
+        }
+
+        function updateCccSubMemberName(sectionIdx, subIdx, val) {
+            const data = getActiveCccData();
+            const sec = data.members[sectionIdx];
+            if (!sec || !Array.isArray(sec.subMembers)) return;
+            const clean = val.trim();
+            if (clean) sec.subMembers[subIdx] = clean;
+            else sec.subMembers.splice(subIdx, 1);
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function removeCccSubMember(sectionIdx, subIdx) {
+            const data = getActiveCccData();
+            const sec = data.members[sectionIdx];
+            if (!sec || !Array.isArray(sec.subMembers)) return;
+            sec.subMembers.splice(subIdx, 1);
+            renderCccView();
+            saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function distributeCccStudentsToSubBranches(silent = false) {
+            const data = getActiveCccData();
+            const students = Array.isArray(data.students) ? data.students : [];
+            if (!students.length) {
+                if (!silent) showToast('សូម Upload បញ្ជីសិស្ស Excel សម្រាប់ថ្នាក់នេះជាមុនសិន!', 'error');
+                return;
+            }
+            const sectionMembers = data.members.slice(3);
+            if (!sectionMembers.length) return;
+
+            // Exclude names already assigned as President, VP1, VP2, or Section Leads
+            const assignedLeads = new Set(data.members.map(m => (m.name || '').trim()).filter(Boolean));
+            const pool = students.filter(st => !assignedLeads.has(st.name.trim()));
+            const listToDistribute = pool.length ? pool : students;
+
+            sectionMembers.forEach(sec => { sec.subMembers = []; });
+            listToDistribute.forEach((st, i) => {
+                const targetSec = sectionMembers[i % sectionMembers.length];
+                targetSec.subMembers.push(st.name);
+            });
+
+            renderCccView();
+            saveLocalCache();
+            triggerAutoSync();
+            if (!silent) {
+                showToast(`បានបែងចែកសិស្ស ${toKhmerDigits(listToDistribute.length)} នាក់ ចូលអនុសាខាទាំង ${toKhmerDigits(sectionMembers.length)} ផ្នែកដោយស្វ័យប្រវត្តិ!`, 'success');
+            }
+        }
+
+        async function handleCccStudentExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            if (!window.XLSX) {
+                showToast('មិនអាចផ្ទុកបណ្ណាល័យអាន Excel បានទេ!', 'error');
+                return;
+            }
+            try {
+                const buf = await file.arrayBuffer();
+                const wb = XLSX.read(buf, { type: 'array' });
+                const sheet = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                if (!rows.length) {
                     showToast('ឯកសារ Excel នេះមិនមានទិន្នន័យទេ!', 'error');
                     return;
                 }
 
-                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { header: 1, defval: '' });
-                if (!rows || rows.length < 2) {
-                    showToast('មិនមានទិន្នន័យបុគ្គលិកនៅក្នុងឯកសារ Excel នេះទេ!', 'error');
-                    return;
-                }
-
-                // Locate header row (supports exported .xlsx and .csv templates)
-                let headerIdx = 0;
-                for (let i = 0; i < Math.min(rows.length, 6); i++) {
-                    const rowStr = rows[i].map(c => String(c || '').trim()).join(' ');
-                    if (rowStr.includes('គោត្តនាម') || rowStr.includes('អត្តលេខ') || rowStr.includes('មុខតំណែង')) {
+                // Locate header row across first 20 rows (handles MoEYS school headers including "នាមត្រកូល និងនាម")
+                let headerIdx = -1;
+                for (let i = 0; i < Math.min(rows.length, 20); i++) {
+                    const rowText = rows[i].map(c => String(c || '').trim()).join(' ');
+                    if (
+                        rowText.includes('នាមត្រកូល') ||
+                        rowText.includes('គោត្តនាម') ||
+                        rowText.includes('ឈ្មោះសិស្ស') ||
+                        rowText.includes('ឈ្មោះ') ||
+                        /full\s*name|student\s*name/i.test(rowText)
+                    ) {
                         headerIdx = i;
                         break;
                     }
                 }
 
-                const headerRow = rows[headerIdx].map(c => String(c || '').trim());
-                const findCol = (keywords, fallbackIdx) => {
-                    const found = headerRow.findIndex(h => keywords.some(k => h.includes(k)));
-                    return found >= 0 ? found : fallbackIdx;
-                };
+                let colFullName = -1, colSurname = -1, colGivenName = -1, colGender = -1;
+                let matchedByHeader = false;
+                if (headerIdx >= 0) {
+                    const hdr = rows[headerIdx].map(c => String(c || '').replace(/\s+/g, ' ').trim());
+                    // 1. Prioritize combined full-name column ("នាមត្រកូល និងនាម", "គោត្តនាម និងនាម", "ឈ្មោះសិស្ស")
+                    colFullName = hdr.findIndex(h => {
+                        const compact = h.replace(/\s+/g, '');
+                        return (
+                            compact.includes('នាមត្រកូលនិងនាម') ||
+                            compact.includes('នាមត្រកូល-នាម') ||
+                            compact.includes('គោត្តនាមនិងនាម') ||
+                            compact.includes('គោត្តនាម-នាម') ||
+                            compact.includes('ឈ្មោះសិស្ស') ||
+                            /^ឈ្មោះ$/.test(compact) ||
+                            /full\s*name|student\s*name/i.test(h)
+                        );
+                    });
 
-                const colCode = findCol(['អត្តលេខ', 'លេខសម្គាល់'], 1);
-                const colName = findCol(['គោត្តនាម', 'ឈ្មោះ'], 2);
-                const colGender = findCol(['ភេទ'], 3);
-                const colDob = findCol(['កំណើត', 'ថ្ងៃខែ'], 4);
-                const colType = findCol(['ប្រភេទ', 'ក្របខណ្ឌ'], 5);
-                const colRole = findCol(['មុខតំណែង', 'តួនាទី'], 6);
-                const colClass = findCol(['ថ្នាក់បង្រៀន', 'ថ្នាក់'], 7);
-                const colStudents = findCol(['ចំនួនសិស្ស', 'សិស្ស'], 8);
-                const colStatus = findCol(['ស្ថានភាព'], 9);
-                const colDegree = findCol(['សញ្ញាបត្រ'], 10);
-                const colPhone = findCol(['ទូរស័ព្ទ'], 11);
-                const colNotes = findCol(['ផ្សេងៗ', 'កំណត់សម្គាល់'], 12);
+                    // 2. Otherwise check if surname and given name are split into 2 separate columns
+                    if (colFullName < 0) {
+                        const sIdx = hdr.findIndex(h => h === 'នាមត្រកូល' || h === 'គោត្តនាម' || ((h.includes('នាមត្រកូល') || h.includes('គោត្តនាម')) && !h.includes('នាមខ្លួន') && !h.includes('និងនាម') && !h.includes('-នាម') && !h.includes(' នាម')));
+                        const gIdx = hdr.findIndex((h, idx) => idx !== sIdx && (h === 'នាម' || h === 'នាមខ្លួន' || h === 'ឈ្មោះ'));
+                        if (sIdx >= 0 && gIdx >= 0) {
+                            colSurname = sIdx;
+                            colGivenName = gIdx;
+                        } else {
+                            colFullName = hdr.findIndex(h => h.includes('នាមត្រកូល') || h.includes('គោត្តនាម') || h.includes('ឈ្មោះ') || /name/i.test(h));
+                        }
+                    }
+                    colGender = hdr.findIndex(h => h.includes('ភេទ') || /gender|sex/i.test(h));
+                    matchedByHeader = (colFullName >= 0 || colSurname >= 0);
+                }
 
-                const parsedStaff = [];
+                // Fallback column detection if header wasn't matched
+                if (colFullName < 0 && colSurname < 0) {
+                    headerIdx = 0;
+                    colFullName = 1;
+                    colGender = 2;
+                }
+
+                const skipRegex = /^(ល\.រ|សរុប|នាមត្រកូល|គោត្តនាម|បញ្ជី|ថ្នាក់|ឆ្នាំសិក្សា|សាលា|នាយក|គ្រូបន្ទុក|ថ្ងៃ|ធ្វើនៅ|បានឃើញ)|^(ស្រី|ប្រុស)$/;
+                const parsedStudents = [];
+
                 for (let r = headerIdx + 1; r < rows.length; r++) {
                     const row = rows[r];
                     if (!row || !row.length) continue;
 
-                    const name = String(row[colName] ?? '').trim();
-                    const code = String(row[colCode] ?? '').trim();
-                    if (!name) continue;
+                    let fullName = '';
+                    if (colSurname >= 0 && colGivenName >= 0) {
+                        const sn = String(row[colSurname] ?? '').trim();
+                        const gn = String(row[colGivenName] ?? '').trim();
+                        fullName = `${sn} ${gn}`.trim();
+                    } else {
+                        fullName = String(row[colFullName] ?? '').trim();
+                        // Only shift to next column in fallback mode if column contains row numbers
+                        if (!matchedByHeader && /^[\d០-៩.]+$/.test(fullName) && row[colFullName + 1]) {
+                            fullName = String(row[colFullName + 1] ?? '').trim();
+                        }
+                    }
 
-                    const rawGender = String(row[colGender] ?? '').trim();
-                    const gender = rawGender.includes('ស្រី') ? 'ស្រី' : 'ប្រុស';
-                    const role = String(row[colRole] ?? '').trim() || 'គ្រូបង្រៀន';
-                    const rawType = String(row[colType] ?? '').trim();
-                    const type = (rawType && rawType !== 'ក្របខ័ណ្ឌ/កិច្ចសន្យា') ? rawType : 'ក្របខ័ណ្ឌ';
-                    const rawDob = String(row[colDob] ?? '').trim();
-                    const dob = (rawDob && rawDob.toLowerCase() !== 'dd/mm/yyyy') ? rawDob : '';
-                    const className = String(row[colClass] ?? '').trim();
-                    const students = parseInt(String(row[colStudents] ?? '0').replace(/[^\d]/g, ''), 10) || 0;
-                    const status = String(row[colStatus] ?? '').trim() || 'បំរើការងារ';
-                    const degree = String(row[colDegree] ?? '').trim();
-                    const phone = String(row[colPhone] ?? '').trim();
-                    const notes = String(row[colNotes] ?? '').trim();
+                    if (!fullName || fullName.length < 2) continue;
+                    if (/^[\d០-៩.\-\s]+$/.test(fullName)) continue;
+                    if (skipRegex.test(fullName)) continue;
 
-                    parsedStaff.push({
-                        code,
-                        name,
-                        dob,
-                        gender,
-                        type,
-                        role,
-                        tier: inferTierFromRole(role, ''),
-                        status,
-                        degree,
-                        className,
-                        students,
-                        phone,
-                        notes
-                    });
+                    const rawGender = colGender >= 0 ? String(row[colGender] ?? '').trim() : '';
+                    const gender = (rawGender.includes('ស្រី') || /^f(emale)?$/i.test(rawGender) || rawGender === 'ស') ? 'ស្រី'
+                        : ((rawGender.includes('ប្រុស') || /^m(ale)?$/i.test(rawGender) || rawGender === 'ប') ? 'ប្រុស' : '');
+
+                    parsedStudents.push({ name: fullName, gender });
                 }
 
-                if (!parsedStaff.length) {
-                    showToast('រកមិនឃើញឈ្មោះបុគ្គលិកក្នុងឯកសារ Excel នេះទេ សូមពិនិត្យជួរឈរ «គោត្តនាម-នាម»!', 'error');
+                if (!parsedStudents.length) {
+                    showToast('រកមិនឃើញឈ្មោះសិស្សនៅក្នុងឯកសារ Excel នេះទេ សូមពិនិត្យជួរឈរឈ្មោះសិស្ស!', 'error');
                     return;
                 }
 
-                applyScannedStaffResult(parsedStaff);
-                switchTab('chart');
-                showToast(`បាន Upload ឯកសារ Excel ជោគជ័យ (${toKhmerDigits(parsedStaff.length)} នាក់) និងបង្កើតរចនាសម្ព័ន្ធរួចរាល់!`, 'success');
+                const data = getActiveCccData();
+                data.students = parsedStudents;
+                // Automatically distribute uploaded students into both the 8 section cards and the 8 sub-branches
+                populateCccBranchesFromNames(parsedStudents.map(st => st.name), { fillLeaders: true, shuffle: false, minRows: 8 });
+                renderCccView();
+                saveLocalCache();
+                triggerAutoSync();
+                showToast(`បាន Upload បញ្ជីសិស្ស ${activeCccClass} (${toKhmerDigits(parsedStudents.length)} នាក់) និង Auto បែងចែកចូល ៨ អនុសាខាជោគជ័យ!`, 'success');
             } catch (err) {
                 showToast('មានបញ្ហាក្នុងការអានឯកសារ Excel៖ ' + (err.message || err), 'error');
             }
