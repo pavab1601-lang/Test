@@ -793,8 +793,8 @@
                 <div id="schoolStructBannerArea" class="struct-banner-outer rounded-xl p-2 sm:p-3 min-w-[1040px] max-w-[1320px] mx-auto" style="background: linear-gradient(rgb(255, 255, 255) 0%, rgb(236, 253, 245) 35%, rgb(74, 222, 128) 78%, rgb(21, 128, 61) 100%);">
                     <div class="struct-banner-inner rounded-lg p-5 sm:p-8 relative overflow-hidden">
                         <!-- Top Row: Left School Info, Center Flags/Royal Portraits, Right Kingdom Motto -->
-                        <div class="grid grid-cols-3 items-start gap-3 relative z-10 px-2">
-                            <!-- Left: Logo + Office (top, Moul) + School (bottom, Moul) -->
+                        <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-4 relative z-10 px-2">
+                            <!-- Left: Logo + Department + Office + School (Moul, same size) -->
                             <div class="flex items-center gap-3 mt-6 sm:mt-7">
                                 <div id="structLogoWrapper" onclick="openHeaderEditModal()" class="cursor-pointer shrink-0 w-16 h-16 rounded-full bg-white border-2 border-amber-500 shadow-md flex items-center justify-center overflow-hidden p-1 hidden">
                                     <img id="structLogoImg" src="" alt="School Logo" class="hidden w-full h-full object-contain rounded-full">
@@ -806,9 +806,10 @@
                                         <circle cx="50" cy="46" r="7" fill="#fffbeb"></circle>
                                     </svg>
                                 </div>
-                                <div class="text-left space-y-1">
-                                    <p id="structHdrOffice" class="font-moul text-[11px] sm:text-xs text-slate-800 leading-relaxed">ការិយាល័យ អប់រំ យុវជន និងកីឡានៃរដ្ឋបាលស្រុកតាលោសែនជ័យ</p>
-                                    <p id="structHdrSchool" class="font-moul text-sm sm:text-base text-slate-900">សាលាបឋមសិក្សាតាលោ</p>
+                                <div class="text-left space-y-0.5">
+                                    <p id="structHdrDepartment" class="font-moul text-xs sm:text-sm text-slate-800"></p>
+                                    <p id="structHdrOffice" class="font-moul text-xs sm:text-sm text-slate-800">ការិយាល័យ អប់រំ យុវជន និងកីឡានៃរដ្ឋបាលស្រុកតាលោសែនជ័យ</p>
+                                    <p id="structHdrSchool" class="font-moul text-xs sm:text-sm text-red-700">សាលាបឋមសិក្សាតាលោ</p>
                                 </div>
                             </div>
 
@@ -864,7 +865,7 @@
                             </div>
 
                             <!-- Right: Kingdom of Cambodia -->
-                            <div class="text-center space-y-0.5">
+                            <div class="text-center space-y-0.5 justify-self-end">
                                 <p class="font-moul text-xs sm:text-sm text-slate-800">ព្រះរាជាណាចក្រកម្ពុជា</p>
                                 <p class="font-moul text-xs sm:text-sm text-slate-800">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
                                 <div class="flex items-center justify-center gap-1.5 text-amber-600 text-xs mt-1">
@@ -3736,6 +3737,9 @@
                             <i class="fa-solid fa-image"></i> Upload រូបផ្ទៃខាងក្រោយ
                             <input type="file" accept="image/*" class="hidden" onchange="handleBgImageUpload(event)">
                         </label>
+                        <button type="button" onclick="resetBannerBackground()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs inline-flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> ផ្ទៃដើម
+                        </button>
                     </div>
                 </div>
 
@@ -5204,7 +5208,8 @@ function doGet(e) {
             bgType: 'preset',
             bgPreset: 'classic',
             bgColor: '#fffdf5',
-            bgImage: ''
+            bgImage: '',
+            bgCustomized: false
         };
 
         // Pre-loaded 18 Staff Members from បំណែងចែកភារកិច្ច.pdf
@@ -6060,16 +6065,39 @@ function doGet(e) {
         }
 
         // ==================== HEADER, LOGO, MOTTO & BACKGROUND ====================
-        function applyBannerBackground() {
-            const area = document.getElementById('bannerExportArea');
-            if (!area) return;
+        const EXTRA_BANNER_DEFAULT_BGS = {
+            schoolStructBannerArea: 'linear-gradient(rgb(255, 255, 255) 0%, rgb(236, 253, 245) 35%, rgb(74, 222, 128) 78%, rgb(21, 128, 61) 100%)',
+            schoolStatsBannerArea: 'linear-gradient(rgb(255, 255, 255) 0%, rgb(254, 252, 232) 28%, rgb(134, 239, 172) 68%, rgb(21, 128, 61) 100%)',
+            dutyBannerArea: 'linear-gradient(rgb(224, 242, 254) 0%, rgb(220, 252, 231) 32%, rgb(74, 222, 128) 72%, rgb(22, 163, 74) 100%)',
+            healthBannerArea: 'linear-gradient(180deg, #e0f2fe 0%, #bbf7d0 42%, #4ade80 76%, #15803d 100%)',
+            smcBannerArea: 'linear-gradient(180deg, #f8fafc 0%, #dcfce7 38%, #4ade80 78%, #15803d 100%)'
+        };
+
+        function resolveConfiguredBannerBackground() {
             if (schoolConfig.bgType === 'image' && schoolConfig.bgImage) {
-                area.style.background = `url("${schoolConfig.bgImage}") center/cover no-repeat`;
-            } else if (schoolConfig.bgType === 'color' && schoolConfig.bgColor) {
-                area.style.background = schoolConfig.bgColor;
-            } else {
-                area.style.background = BANNER_BG_PRESETS[schoolConfig.bgPreset] || BANNER_BG_PRESETS.classic;
+                return `url("${schoolConfig.bgImage}") center/cover no-repeat`;
             }
+            if (schoolConfig.bgType === 'color' && schoolConfig.bgColor) {
+                return schoolConfig.bgColor;
+            }
+            return BANNER_BG_PRESETS[schoolConfig.bgPreset] || BANNER_BG_PRESETS.classic;
+        }
+
+        function applyBannerBackground() {
+            const bgValue = resolveConfiguredBannerBackground();
+            const isCustomAll = !!(
+                schoolConfig.bgCustomized ||
+                (schoolConfig.bgType && schoolConfig.bgType !== 'preset') ||
+                (schoolConfig.bgPreset && schoolConfig.bgPreset !== 'classic')
+            );
+
+            const mainArea = document.getElementById('bannerExportArea');
+            if (mainArea) mainArea.style.background = bgValue;
+
+            Object.entries(EXTRA_BANNER_DEFAULT_BGS).forEach(([id, defaultBg]) => {
+                const el = document.getElementById(id);
+                if (el) el.style.background = isCustomAll ? bgValue : defaultBg;
+            });
         }
 
         function updateSortTeachersButtonsUI() {
@@ -6098,6 +6126,7 @@ function doGet(e) {
             setText('hdrSchool', schoolConfig.school);
             setText('hdrTitle', schoolConfig.title);
 
+            setText('structHdrDepartment', schoolConfig.department);
             setText('structHdrOffice', schoolConfig.office);
             setText('structHdrSchool', schoolConfig.school);
 
@@ -6296,6 +6325,7 @@ function doGet(e) {
         function selectBgPreset(preset) {
             schoolConfig.bgType = 'preset';
             schoolConfig.bgPreset = preset;
+            schoolConfig.bgCustomized = true;
             applyBannerBackground();
             saveLocalCache();
             triggerAutoSync();
@@ -6304,8 +6334,23 @@ function doGet(e) {
         function selectBgCustomColor(color) {
             schoolConfig.bgType = 'color';
             schoolConfig.bgColor = color;
+            schoolConfig.bgCustomized = true;
             applyBannerBackground();
             saveLocalCache();
+            triggerAutoSync();
+        }
+
+        function resetBannerBackground() {
+            schoolConfig.bgType = 'preset';
+            schoolConfig.bgPreset = 'classic';
+            schoolConfig.bgColor = '#fffdf5';
+            schoolConfig.bgImage = '';
+            schoolConfig.bgCustomized = false;
+            const colorInp = document.getElementById('cfgBgColor');
+            if (colorInp) colorInp.value = '#fffdf5';
+            applyBannerBackground();
+            saveLocalCache();
+            showToast('បានត្រឡប់ផ្ទៃខាងក្រោយដើមវិញ!', 'info');
             triggerAutoSync();
         }
 
@@ -6315,6 +6360,7 @@ function doGet(e) {
             r.onload = ev => compressImage(ev.target.result, 1280, 900, c => {
                 schoolConfig.bgType = 'image';
                 schoolConfig.bgImage = c;
+                schoolConfig.bgCustomized = true;
                 applyBannerBackground();
                 saveLocalCache();
                 showToast('បានប្តូររូបផ្ទៃខាងក្រោយបេនន័រជោគជ័យ!', 'success');
