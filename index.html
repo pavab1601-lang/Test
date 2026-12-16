@@ -481,6 +481,10 @@
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-lg mx-auto">
                     សូម <strong>Upload និងស្កេនឯកសារ PDF (File Scan ឬ PDF ធម្មតា)</strong> បំណែងចែកភារកិច្ចបុគ្គលិកជាមុនសិន ដើម្បីបង្ហាញរចនាសម្ព័ន្ធ និងទិន្នន័យតាមប៊ូតុងនីមួយៗ ឬទាញទិន្នន័យដែលបានរក្សាទុកពី <strong>Google Sheet</strong>។
                 </p>
+                <div id="sheetAutoLoadNotice" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <span>កំពុងទាញទិន្នន័យសាលាពី Google Sheet សូមរង់ចាំបន្តិច...</span>
+                </div>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button type="button" onclick="switchTab('pdf')" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-xs sm:text-sm shadow-md flex items-center gap-2 transition">
@@ -3763,30 +3767,92 @@
                 </button>
             </div>
             <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
-                <div class="space-y-2">
-                    <label class="block font-bold text-slate-700">Google Apps Script Web App URL</label>
-                    <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-500">
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <button type="button" onclick="saveGoogleSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5">
-                            <i class="fa-solid fa-link"></i> ភ្ជាប់ &amp; រក្សាទុក URL
+                <!-- Shared Connection Status + Viewer Actions -->
+                <div id="sheetAdminStatusBox" class="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span id="sheetAuthBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">
+                                <i class="fa-solid fa-lock"></i> កំពុងជាប់សោ Admin
+                            </span>
+                            <span id="sheetUrlReadyBadge" class="text-[11px] font-semibold text-emerald-800">
+                                <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>បានភ្ជាប់ Google Sheet សាលារួចរាល់
+                            </span>
+                        </div>
+                        <button type="button" id="sheetLockAdminBtn" onclick="lockSheetAdmin()" class="hidden px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-lock"></i> ចាក់សោ Admin វិញ
                         </button>
-                        <button type="button" onclick="loadFromGoogleSheet()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud-arrow-down"></i> ទាញទិន្នន័យពី Sheet
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="loadFromGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> ទាញទិន្នន័យចុងក្រោយពី Sheet
                         </button>
-                        <button type="button" onclick="syncToGoogleSheet(true)" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> បញ្ជូនទិន្នន័យទៅ Sheet
+                        <button type="button" onclick="copyShareableAppLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-share-nodes"></i> ចម្លងលីងបើកលើទូរស័ព្ទ/Laptop
                         </button>
                     </div>
                 </div>
 
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-slate-700 text-xs">កូដ Google Apps Script (ចម្លងដាក់ក្នុង Extensions → Apps Script)</span>
-                        <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs flex items-center gap-1">
-                            <i class="fa-solid fa-copy"></i> ចម្លងកូដ
+                <!-- Admin Password Gate -->
+                <div id="sheetAdminLoginBox" class="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2.5">
+                    <label for="sheetAdminPasswordInput" class="block font-bold text-amber-950 text-xs sm:text-sm">
+                        <i class="fa-solid fa-user-shield text-amber-700 mr-1"></i> ពាក្យសម្ងាត់ Admin (សម្រាប់ភ្ជាប់ URL និងបញ្ជូនទិន្នន័យទៅ Sheet)
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[200px]">
+                            <input type="password" id="sheetAdminPasswordInput" placeholder="បញ្ចូលពាក្យសម្ងាត់ Admin..." onkeydown="if(event.key==='Enter'){event.preventDefault();unlockSheetAdmin();}" class="w-full px-3 py-2.5 pr-10 rounded-xl border border-amber-300 bg-white outline-none focus:ring-2 focus:ring-amber-500">
+                            <button type="button" onclick="toggleSheetAdminPasswordVisibility('sheetAdminPasswordInput', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 text-xs">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        <button type="button" onclick="unlockSheetAdmin()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-key"></i> ចូល Admin (ដោះសោ)
                         </button>
                     </div>
-                    <textarea id="appsScriptCodeArea" readonly="" rows="10" class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] outline-none">function doPost(e) {
+                    <p class="text-[11px] text-amber-800 leading-relaxed">
+                        អ្នកប្រើទូទៅដែលបើកលីងលើទូរស័ព្ទ ឬ Laptop អាចមើល និងទាញទិន្នន័យពី Google Sheet បានដោយស្វ័យប្រវត្តិ ដោយមិនប៉ះពាល់ទិន្នន័យដើមឡើយ។
+                    </p>
+                </div>
+
+                <!-- Admin-Only Sheet URL, Push & Apps Script Code -->
+                <div id="sheetAdminControls" class="hidden space-y-4">
+                    <div class="space-y-2">
+                        <label class="block font-bold text-slate-700">Google Apps Script Web App URL</label>
+                        <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-500 font-mono text-[11px]">
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" onclick="saveGoogleSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-link"></i> ភ្ជាប់ &amp; រក្សាទុក URL
+                            </button>
+                            <button type="button" onclick="useDefaultGoogleSheetUrl()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> ភ្ជាប់ URL លំនាំដើមសាលា
+                            </button>
+                            <button type="button" onclick="loadFromGoogleSheet(false)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> ទាញទិន្នន័យពី Sheet
+                            </button>
+                            <button type="button" onclick="syncToGoogleSheet(true)" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> បញ្ជូនទិន្នន័យទៅ Sheet
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <span class="font-bold text-slate-700 text-xs block"><i class="fa-solid fa-shield-halved text-amber-600 mr-1"></i> ប្តូរពាក្យសម្ងាត់ Admin</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="password" id="newSheetAdminPassInput" placeholder="ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៤ តួ)" class="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                            <input type="password" id="confirmSheetAdminPassInput" placeholder="បញ្ជាក់ពាក្យសម្ងាត់ថ្មី" class="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                            <button type="button" onclick="updateSheetAdminPassword()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+                                រក្សាទុកពាក្យសម្ងាត់ថ្មី
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-700 text-xs">កូដ Google Apps Script (ចម្លងដាក់ក្នុង Extensions → Apps Script)</span>
+                            <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs flex items-center gap-1">
+                                <i class="fa-solid fa-copy"></i> ចម្លងកូដ
+                            </button>
+                        </div>
+                        <textarea id="appsScriptCodeArea" readonly="" rows="10" class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] outline-none">function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -4181,6 +4247,7 @@ function doGet(e) {
   }
   return ContentService.createTextOutput(JSON.stringify({ status: "success", staff: staff, config: config, stats: stats, healthCommittee: healthCommittee, smcCommittee: smcCommittee, smcCandidates: smcCandidates, cmcClasses: cmcClasses, cccClasses: cccClasses, activeAcademicYear: activeAcademicYear, academicYearsList: academicYearsList, academicYearsData: academicYearsData })).setMimeType(ContentService.MimeType.JSON);
 }</textarea>
+                    </div>
                 </div>
             </div>
         </div>
@@ -5341,9 +5408,70 @@ function doGet(e) {
         let currentCmcPhoto = '';
         let currentCccPhoto = '';
         let activeCameraStream = null;
-        let googleSheetUrl = '';
+        const DEFAULT_GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwqnbTmP5GcvcgRw1INs6CDveipN6Ndlso7AYuxEtMSFLk_LnUpxfwJ_ijoA-9n_Oqb/exec';
+        const DEFAULT_ADMIN_PASS_HASH = '8e311416f03f305e9f5a79e3d3552bc78a188400c640ec25322b7d027ed100b5';
+        let googleSheetUrl = DEFAULT_GOOGLE_SHEET_URL;
+        let isSheetAdminAuth = false;
         let localOcrApiKey = '';
         let autoSyncTimer = null;
+
+        function sha256Hex(ascii) {
+            const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+            const maxWord = Math.pow(2, 32);
+            const words = [];
+            const bytes = unescape(encodeURIComponent(String(ascii)));
+            const bitLength = bytes.length * 8;
+            const hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            const padded = bytes + '\x80' + '\x00'.repeat((56 - (bytes.length + 1) % 64 + 64) % 64);
+            for (let i = 0; i < padded.length; i++) {
+                words[i >> 2] |= padded.charCodeAt(i) << ((3 - (i % 4)) * 8);
+            }
+            words[words.length] = (bitLength / maxWord) | 0;
+            words[words.length] = bitLength;
+            for (let j = 0; j < words.length; j += 16) {
+                const w = words.slice(j, j + 16);
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    if (i >= 16) {
+                        const w15 = w[i - 15], w2 = w[i - 2];
+                        const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
+                        const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
+                        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+                    }
+                    const a = hash[0], b = hash[1], c = hash[2], d = hash[3];
+                    const e = hash[4], f = hash[5], g = hash[6], h = hash[7];
+                    const S1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
+                    const ch = (e & f) ^ ((~e) & g);
+                    const temp1 = (h + S1 + ch + k[i] + (w[i] | 0)) | 0;
+                    const S0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const temp2 = (S0 + maj) | 0;
+                    hash.unshift((temp1 + temp2) | 0);
+                    hash.pop();
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            return hash.slice(0, 8).map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+        }
+
+        function hashAdminPassword(raw) {
+            return sha256Hex(`TALO_ADMIN_2026:${String(raw || '')}`);
+        }
+
+        function isSheetAdminUnlocked() {
+            return !!isSheetAdminAuth;
+        }
 
         // ==================== INDEXEDDB MULTI-YEAR STORAGE (HIGH CAPACITY) ====================
         const IDB_NAME = 'TaloSchoolOrgChartDB';
@@ -5623,7 +5751,7 @@ function doGet(e) {
                 academicYearsData[yearLabel] = buildEmptyYearPayload(yearLabel);
             }
             const yr = academicYearsData[yearLabel];
-            hasScannedData = !!yr.hasScannedData;
+            hasScannedData = !!(yr.hasScannedData || (Array.isArray(yr.staffList) && yr.staffList.length));
             const rawStaff = Array.isArray(yr.staffList) ? JSON.parse(JSON.stringify(yr.staffList)) : [];
             const repairRes = repairCorruptedStaffArray(rawStaff);
             staffList = repairRes.list;
@@ -5894,8 +6022,15 @@ function doGet(e) {
         window.addEventListener('DOMContentLoaded', async () => {
             let localSavedAt = 0;
             try {
-                const savedUrl = localStorage.getItem('talo_sheet_url');
-                if (savedUrl) { googleSheetUrl = savedUrl; updateSheetBadge(true); }
+                const urlParams = new URLSearchParams(window.location.search);
+                const sheetParam = (urlParams.get('sheet') || '').trim();
+                if (sheetParam && sheetParam.startsWith('https://script.google.com/')) {
+                    localStorage.setItem('talo_sheet_url', sheetParam);
+                }
+                const savedUrl = (localStorage.getItem('talo_sheet_url') || '').trim();
+                googleSheetUrl = (savedUrl && savedUrl.startsWith('https://script.google.com/')) ? savedUrl : DEFAULT_GOOGLE_SHEET_URL;
+                updateSheetBadge(!!googleSheetUrl);
+                isSheetAdminAuth = localStorage.getItem('talo_sheet_admin_unlocked') === '1';
                 const savedKey = localStorage.getItem('talo_ocr_api_key');
                 if (savedKey) {
                     localOcrApiKey = savedKey;
@@ -5939,6 +6074,11 @@ function doGet(e) {
                     openSmcVoteModal('ballot');
                 }
             } catch (e) {}
+
+            // Auto-pull shared school data from Google Sheet so any phone or laptop sees live data immediately
+            if (googleSheetUrl) {
+                loadFromGoogleSheet(true);
+            }
         });
 
         function saveLocalCache() {
@@ -10378,18 +10518,144 @@ function doGet(e) {
         }
 
         // ==================== GOOGLE SHEET SYNC ====================
+        function renderSheetModalState() {
+            const unlocked = isSheetAdminUnlocked();
+            const authBadge = document.getElementById('sheetAuthBadge');
+            const lockBtn = document.getElementById('sheetLockAdminBtn');
+            const loginBox = document.getElementById('sheetAdminLoginBox');
+            const adminCtrl = document.getElementById('sheetAdminControls');
+            const urlInput = document.getElementById('sheetUrlInput');
+            const urlBadge = document.getElementById('sheetUrlReadyBadge');
+
+            if (authBadge) {
+                authBadge.className = unlocked
+                    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-600 text-white font-bold text-[11px]'
+                    : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]';
+                authBadge.innerHTML = unlocked
+                    ? '<i class="fa-solid fa-unlock"></i> បានដោះសោ Admin រួចរាល់'
+                    : '<i class="fa-solid fa-lock"></i> កំពុងជាប់សោ Admin';
+            }
+            if (lockBtn) lockBtn.classList.toggle('hidden', !unlocked);
+            if (loginBox) loginBox.classList.toggle('hidden', unlocked);
+            if (adminCtrl) adminCtrl.classList.toggle('hidden', !unlocked);
+            if (urlBadge) {
+                urlBadge.innerHTML = googleSheetUrl
+                    ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>បានភ្ជាប់ Google Sheet សាលារួចរាល់'
+                    : '<i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>មិនទាន់ភ្ជាប់ URL ទេ';
+            }
+            if (urlInput) {
+                urlInput.value = unlocked ? (googleSheetUrl || DEFAULT_GOOGLE_SHEET_URL) : '';
+            }
+        }
+
         function openSheetModal() {
-            document.getElementById('sheetUrlInput').value = googleSheetUrl;
+            const passInp = document.getElementById('sheetAdminPasswordInput');
+            if (passInp) passInp.value = '';
+            renderSheetModalState();
             document.getElementById('sheetModal').classList.remove('hidden');
         }
         function closeSheetModal() { document.getElementById('sheetModal').classList.add('hidden'); }
+
+        function toggleSheetAdminPasswordVisibility(inputId, btn) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            if (btn) btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+        }
+
+        function unlockSheetAdmin() {
+            const inp = document.getElementById('sheetAdminPasswordInput');
+            const raw = inp ? inp.value.trim() : '';
+            if (!raw) {
+                showToast('សូមវាយពាក្យសម្ងាត់ Admin ជាមុនសិន!', 'error');
+                return;
+            }
+            const expectedHash = (schoolConfig.adminPassHash && String(schoolConfig.adminPassHash).length === 64)
+                ? String(schoolConfig.adminPassHash)
+                : DEFAULT_ADMIN_PASS_HASH;
+            if (hashAdminPassword(raw) !== expectedHash) {
+                showToast('ពាក្យសម្ងាត់ Admin មិនត្រឹមត្រូវទេ!', 'error');
+                return;
+            }
+            isSheetAdminAuth = true;
+            try { localStorage.setItem('talo_sheet_admin_unlocked', '1'); } catch (e) {}
+            if (inp) inp.value = '';
+            renderSheetModalState();
+            showToast('បានចូល Admin ដោយជោគជ័យ!', 'success');
+        }
+
+        function lockSheetAdmin() {
+            isSheetAdminAuth = false;
+            try { localStorage.removeItem('talo_sheet_admin_unlocked'); } catch (e) {}
+            renderSheetModalState();
+            showToast('បានចាក់សោ Admin វិញរួចរាល់!', 'info');
+        }
+
+        function updateSheetAdminPassword() {
+            if (!isSheetAdminUnlocked()) {
+                showToast('សូមចូល Admin ជាមុនសិន!', 'error');
+                return;
+            }
+            const p1 = (document.getElementById('newSheetAdminPassInput')?.value || '').trim();
+            const p2 = (document.getElementById('confirmSheetAdminPassInput')?.value || '').trim();
+            if (p1.length < 4) {
+                showToast('ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៤ តួអក្សរ!', 'error');
+                return;
+            }
+            if (p1 !== p2) {
+                showToast('ពាក្យសម្ងាត់ទាំងពីរមិនដូចគ្នាទេ!', 'error');
+                return;
+            }
+            schoolConfig.adminPassHash = hashAdminPassword(p1);
+            document.getElementById('newSheetAdminPassInput').value = '';
+            document.getElementById('confirmSheetAdminPassInput').value = '';
+            saveLocalCache();
+            showToast('បានប្តូរពាក្យសម្ងាត់ Admin រួចរាល់ (កំពុងរក្សាទុកទៅ Google Sheet)!', 'success');
+            triggerAutoSync();
+        }
+
+        function copyShareableAppLink() {
+            const baseUrl = window.location.protocol.startsWith('http')
+                ? `${window.location.origin}${window.location.pathname}`
+                : 'https://test-delta-nine-25.vercel.app/';
+            const shareUrl = (googleSheetUrl && googleSheetUrl !== DEFAULT_GOOGLE_SHEET_URL)
+                ? `${baseUrl}?sheet=${encodeURIComponent(googleSheetUrl)}`
+                : baseUrl;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    showToast('បានចម្លងលីងចែករំលែករួចរាល់! អាចផ្ញើទៅទូរស័ព្ទ ឬ Laptop ណាក៏បើកឃើញដែរ។', 'success');
+                }).catch(() => {
+                    window.prompt('សូមចម្លងលីងនេះដើម្បីផ្ញើទៅគ្រូៗ និងទូរស័ព្ទ/Laptop ផ្សេងទៀត៖', shareUrl);
+                });
+            } else {
+                window.prompt('សូមចម្លងលីងនេះដើម្បីផ្ញើទៅគ្រូៗ និងទូរស័ព្ទ/Laptop ផ្សេងទៀត៖', shareUrl);
+            }
+        }
+
         function updateSheetBadge(connected) {
             const b = document.getElementById('sheetStatusBadge');
+            if (!b) return;
             b.innerHTML = connected
                 ? `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> <span class="text-emerald-300">ភ្ជាប់ Google Sheet រួចរាល់</span>`
                 : `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> មិនទាន់ភ្ជាប់ Google Sheet`;
         }
+
+        function useDefaultGoogleSheetUrl() {
+            if (!isSheetAdminUnlocked()) {
+                showToast('សូមចូល Admin ជាមុនសិន!', 'error');
+                return;
+            }
+            const inp = document.getElementById('sheetUrlInput');
+            if (inp) inp.value = DEFAULT_GOOGLE_SHEET_URL;
+            saveGoogleSheetUrl();
+        }
+
         function saveGoogleSheetUrl() {
+            if (!isSheetAdminUnlocked()) {
+                showToast('សូមវាយពាក្យសម្ងាត់ Admin ជាមុនសិន!', 'error');
+                return;
+            }
             const url = document.getElementById('sheetUrlInput').value.trim();
             if (!url.startsWith('https://script.google.com/')) {
                 showToast('សូមបញ្ចូល Google Apps Script Web App URL ឱ្យបានត្រឹមត្រូវ!', 'error');
@@ -10401,26 +10667,37 @@ function doGet(e) {
             smcCustomVoteLink = `${url}${sep}page=vote`;
             saveLocalCache();
             updateSheetBadge(true);
+            renderSheetModalState();
             showToast('បានភ្ជាប់ Google Sheet និងបង្កើតលីងបោះឆ្នោត គ.គ.ស ជោគជ័យ!', 'success');
-            // If current browser has no scanned data yet, pull existing data from Sheet instead of overwriting it
             if (!hasScannedData || !staffList.length) {
-                loadFromGoogleSheet();
+                loadFromGoogleSheet(false);
             } else {
                 syncToGoogleSheet(true);
             }
         }
         function copyAppsScriptCode() {
+            if (!isSheetAdminUnlocked()) {
+                showToast('សូមចូល Admin ជាមុនសិន!', 'error');
+                return;
+            }
             const ta = document.getElementById('appsScriptCodeArea');
             ta.select();
             document.execCommand('copy');
             showToast('បានចម្លងកូដ Apps Script រួចរាល់!', 'success');
         }
         function triggerAutoSync() {
-            if (!googleSheetUrl) return;
+            if (!googleSheetUrl || !isSheetAdminUnlocked()) return;
             clearTimeout(autoSyncTimer);
             autoSyncTimer = setTimeout(() => syncToGoogleSheet(false), 1200);
         }
         async function syncToGoogleSheet(manual = false) {
+            if (!isSheetAdminUnlocked()) {
+                if (manual) {
+                    showToast('សូមវាយពាក្យសម្ងាត់ Admin ជាមុនសិន ដើម្បីបញ្ជូនទិន្នន័យទៅ Sheet!', 'error');
+                    openSheetModal();
+                }
+                return;
+            }
             if (!googleSheetUrl) {
                 if (manual) openSheetModal();
                 return;
@@ -10450,9 +10727,15 @@ function doGet(e) {
                 if (manual) showToast('មិនអាចភ្ជាប់ Google Sheet បានទេ!', 'error');
             }
         }
-        async function loadFromGoogleSheet() {
-            if (!googleSheetUrl) { showToast('សូមបញ្ចូល URL ជាមុនសិន!', 'error'); return; }
-            showToast('កំពុងទាញទិន្នន័យពី Google Sheet...', 'info');
+        async function loadFromGoogleSheet(silent = false) {
+            if (!googleSheetUrl) {
+                if (!silent) showToast('សូមបញ្ចូល URL ជាមុនសិន!', 'error');
+                return;
+            }
+            const hadDataBefore = !!(hasScannedData && staffList && staffList.length);
+            const autoNotice = document.getElementById('sheetAutoLoadNotice');
+            if (autoNotice && !hadDataBefore) autoNotice.classList.remove('hidden');
+            if (!silent) showToast('កំពុងទាញទិន្នន័យពី Google Sheet...', 'info');
             try {
                 const res = await fetch(googleSheetUrl);
                 const data = await res.json();
@@ -10505,15 +10788,22 @@ function doGet(e) {
                         snapshotCurrentYear();
                     }
 
+                    updateSheetBadge(true);
                     renderAll();
-                    closeSheetModal();
-                    showToast('បានទាញទិន្នន័យពី Google Sheet ជោគជ័យ!', 'success');
-                    if (anyRepaired) syncToGoogleSheet(false);
-                } else {
+                    if (!silent) {
+                        closeSheetModal();
+                        showToast('បានទាញទិន្នន័យពី Google Sheet ជោគជ័យ!', 'success');
+                    } else if (!hadDataBefore && hasScannedData) {
+                        showToast('បានផ្ទុកទិន្នន័យសាលាពី Google Sheet រួចរាល់!', 'success');
+                    }
+                    if (anyRepaired && isSheetAdminUnlocked()) syncToGoogleSheet(false);
+                } else if (!silent) {
                     showToast('មិនអាចអានទិន្នន័យពី Sheet បានទេ!', 'error');
                 }
             } catch (e) {
-                showToast('មានបញ្ហាក្នុងការទាញទិន្នន័យពី Google Sheet!', 'error');
+                if (!silent) showToast('មានបញ្ហាក្នុងការទាញទិន្នន័យពី Google Sheet!', 'error');
+            } finally {
+                if (autoNotice) autoNotice.classList.add('hidden');
             }
         }
 
