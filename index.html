@@ -5251,8 +5251,11 @@ function doGet(e) {
                 <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2">
                     <span>Admin អាចកំណត់ ឬមើលលេខកូដថ្នាក់នីមួយៗ ដើម្បីចែកឱ្យគ្រូបន្ទុកថ្នាក់បំពេញទិន្នន័យរៀងៗខ្លួន។</span>
                     <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="applyEasyCccPasscodes()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center gap-1">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> កូដ ៤ ខ្ទង់ងាយចាំ (តាមថ្នាក់)
+                        </button>
                         <button type="button" onclick="randomizeAllCccPasscodes()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] flex items-center gap-1">
-                            <i class="fa-solid fa-shuffle"></i> បង្កើតកូដថ្មីគ្រប់ថ្នាក់
+                            <i class="fa-solid fa-shuffle"></i> ចៃដន្យ ៤ ខ្ទង់
                         </button>
                         <button type="button" onclick="copyAllCccPasscodes()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-[11px] flex items-center gap-1">
                             <i class="fa-solid fa-copy"></i> ចម្លងបញ្ជីកូដ
@@ -8982,7 +8985,25 @@ function doGet(e) {
         }
 
         // ==================== CCC CLASS PASSCODE, ADMIN PERMISSION & SHEET STATUS ====================
+        function getSortedCccClassNames() {
+            return Object.keys(cccClasses || {}).sort((a, b) => {
+                const ka = getTeacherGradeSortKey({ className: a, status: 'បំរើការងារ' });
+                const kb = getTeacherGradeSortKey({ className: b, status: 'បំរើការងារ' });
+                return (ka - kb) || a.localeCompare(b);
+            });
+        }
+
         function getDefaultClassPasscode(clsName) {
+            const norm = normalizeDigitsForSearch(clsName);
+            const gm = norm.match(/([1-6])/);
+            const sm = norm.match(/[1-6]\s*\(?\s*([កខគឃងចa-d])/);
+            const secMap = { 'ក': 1, 'ខ': 2, 'គ': 3, 'ឃ': 4, 'ង': 5, 'ច': 6, 'a': 1, 'b': 2, 'c': 3, 'd': 4 };
+            if (gm && sm && secMap[sm[1]]) {
+                const prefix = `${gm[1]}${secMap[sm[1]]}`;
+                const h = sha256Hex(`TALO_CCC_EASY_2026:${prefix}`);
+                const suffix = String(10 + (parseInt(h.slice(0, 8), 16) % 89)).padStart(2, '0');
+                return prefix + suffix;
+            }
             const h = sha256Hex(`TALO_CCC_2026:${String(clsName || '').trim()}`);
             return String((parseInt(h.slice(0, 8), 16) % 9000) + 1000);
         }
@@ -9218,7 +9239,7 @@ function doGet(e) {
         function openCccPasscodesModal() {
             if (!requireCccAdminForAction('មានតែ Admin ប៉ុណ្ណោះដែលអាចគ្រប់គ្រងលេខកូដថ្នាក់បាន!')) return;
             const listEl = document.getElementById('cccPasscodesList');
-            const keys = Object.keys(cccClasses || {});
+            const keys = getSortedCccClassNames();
             if (listEl) {
                 listEl.innerHTML = keys.map((cls, idx) => {
                     const pin = getAdminClassPasscode(cls);
@@ -9236,6 +9257,15 @@ function doGet(e) {
 
         function closeCccPasscodesModal() {
             document.getElementById('cccPasscodesModal').classList.add('hidden');
+        }
+
+        function applyEasyCccPasscodes() {
+            if (!requireCccAdminForAction()) return;
+            document.querySelectorAll('.ccc-admin-pin-input').forEach(inp => {
+                const cls = inp.getAttribute('data-pin-class');
+                inp.value = getDefaultClassPasscode(cls);
+            });
+            showToast('បានបង្កើតលេខកូដ ៤ ខ្ទង់ងាយចាំតាមថ្នាក់រួចរាល់! សូមចុច «រក្សាទុកលេខកូដ»។', 'info');
         }
 
         function randomizeAllCccPasscodes() {
@@ -9284,7 +9314,7 @@ function doGet(e) {
         }
 
         function renderCccCompletionStatusModal() {
-            const keys = Object.keys(cccClasses || {});
+            const keys = getSortedCccClassNames();
             let savedSheetCount = 0;
             let filledOnlyCount = 0;
             const rowsHtml = keys.map((cls, i) => {
@@ -9467,7 +9497,7 @@ function doGet(e) {
         function populateCccClassSelect() {
             const sel = document.getElementById('cccClassSelect');
             if (!sel) return;
-            sel.innerHTML = Object.keys(cccClasses).map(k => `<option value="${escapeHtml(k)}" ${k === activeCccClass ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
+            sel.innerHTML = getSortedCccClassNames().map(k => `<option value="${escapeHtml(k)}" ${k === activeCccClass ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
         }
 
         function switchCccClass(clsName) {
