@@ -408,13 +408,14 @@
                 </div>
                 <div>
                     <h1 class="font-moul text-sm sm:text-base text-amber-300 leading-tight">ប្រព័ន្ធគ្រប់គ្រងរចនាសម្ព័ន្ធបុគ្គលិក</h1>
-                    <p class="text-[11px] text-blue-200 flex items-center gap-2">
+                    <p class="text-[11px] text-blue-200 flex flex-wrap items-center gap-2">
                         <span id="navSchoolName">អភិវឌ្ឍដោយលោកគ្រូ ទូច សារ៉ុម ICT បឋមតាលោ</span>
                         <span class="opacity-40">•</span>
                         <span id="sheetStatusBadge" class="inline-flex items-center gap-1 text-amber-300">
                             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                             មិនទាន់ភ្ជាប់ Google Sheet
                         </span>
+                        <span id="sheetSyncStatusPill" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border transition"></span>
                     </p>
                 </div>
             </div>
@@ -3890,7 +3891,7 @@
                             <button type="button" onclick="loadFromGoogleSheet(false)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5">
                                 <i class="fa-solid fa-cloud-arrow-down"></i> ទាញទិន្នន័យពី Sheet
                             </button>
-                            <button type="button" onclick="syncToGoogleSheet(true)" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs flex items-center gap-1.5">
+                            <button type="button" onclick="syncToGoogleSheet(true, true)" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs flex items-center gap-1.5">
                                 <i class="fa-solid fa-cloud-arrow-up"></i> បញ្ជូនទិន្នន័យទៅ Sheet
                             </button>
                         </div>
@@ -3914,137 +3915,257 @@
                                 <i class="fa-solid fa-copy"></i> ចម្លងកូដ
                             </button>
                         </div>
-                        <textarea id="appsScriptCodeArea" readonly="" rows="10" class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] outline-none">function doPost(e) {
+                        <textarea id="appsScriptCodeArea" readonly="" rows="10" class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] outline-none">function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreatePhotoFolder() {
+  var props = PropertiesService.getScriptProperties();
+  var folderId = props.getProperty("PHOTO_FOLDER_ID");
+  if (folderId) {
+    try { return DriveApp.getFolderById(folderId); } catch (e) {}
+  }
+  var it = DriveApp.getFoldersByName("SchoolStructurePhotos");
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder("SchoolStructurePhotos");
+  props.setProperty("PHOTO_FOLDER_ID", folder.getId());
+  return folder;
+}
+
+function writeSheetBatch(ss, sheetName, rows2D, forceTextFormat) {
+  var sh = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  sh.clearContents();
+  if (!rows2D || !rows2D.length) return;
+  var numRows = rows2D.length;
+  var numCols = rows2D[0].length;
+  var range = sh.getRange(1, 1, numRows, numCols);
+  if (forceTextFormat) range.setNumberFormat("@");
+  range.setValues(rows2D);
+}
+
+function upsertAcademicYearRow(ss, yrKey, yearPayloadObj) {
+  if (!yrKey || !yearPayloadObj) return;
+  var yrSheet = ss.getSheetByName("AcademicYears") || ss.insertSheet("AcademicYears");
+  var chunkSize = 45000;
+  var jsonStr = JSON.stringify(yearPayloadObj);
+  var needed = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
+  var rowVals = [String(yrKey)];
+  for (var c = 0; c &lt; needed; c++) {
+    rowVals.push(jsonStr.slice(c * chunkSize, (c + 1) * chunkSize));
+  }
+  var lastRow = yrSheet.getLastRow();
+  var lastCol = Math.max(yrSheet.getLastColumn(), 5, needed + 1);
+  if (lastRow === 0) {
+    var hdr = ["AcademicYear"];
+    for (var h = 1; h &lt;= lastCol - 1; h++) hdr.push("JSONChunk" + h);
+    while (rowVals.length &lt; lastCol) rowVals.push("");
+    yrSheet.getRange(1, 1, 2, lastCol).setValues([hdr, rowVals]);
+    return;
+  }
+  if (lastCol &gt; yrSheet.getLastColumn()) {
+    var curCols = yrSheet.getLastColumn();
+    var addHdr = [];
+    for (var k = curCols; k &lt; lastCol; k++) addHdr.push("JSONChunk" + k);
+    if (addHdr.length) yrSheet.getRange(1, curCols + 1, 1, addHdr.length).setValues([addHdr]);
+  }
+  while (rowVals.length &lt; lastCol) rowVals.push("");
+  if (lastRow &gt; 1) {
+    var yearCol = yrSheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    for (var r = 0; r &lt; yearCol.length; r++) {
+      if (String(yearCol[r][0]) === String(yrKey)) {
+        yrSheet.getRange(r + 2, 1, 1, lastCol).setValues([rowVals]);
+        return;
+      }
+    }
+  }
+  yrSheet.getRange(lastRow + 1, 1, 1, lastCol).setValues([rowVals]);
+}
+
+function updateClassInsideAcademicYears(ss, yrKey, fieldKey, clsName, classData) {
+  if (!yrKey || !clsName) return;
+  var yrSheet = ss.getSheetByName("AcademicYears");
+  if (!yrSheet || yrSheet.getLastRow() &lt; 2) return;
+  var totalCols = yrSheet.getLastColumn();
+  var rows = yrSheet.getRange(2, 1, yrSheet.getLastRow() - 1, totalCols).getValues();
+  for (var r = 0; r &lt; rows.length; r++) {
+    if (String(rows[r][0]) === String(yrKey)) {
+      var combined = "";
+      for (var c = 1; c &lt; rows[r].length; c++) {
+        if (rows[r][c]) combined += String(rows[r][c]);
+      }
+      var yrObj = {};
+      if (combined) {
+        try { yrObj = JSON.parse(combined); } catch (ex) { yrObj = {}; }
+      }
+      if (!yrObj[fieldKey] || typeof yrObj[fieldKey] !== "object") yrObj[fieldKey] = {};
+      yrObj[fieldKey][clsName] = classData;
+      upsertAcademicYearRow(ss, yrKey, yrObj);
+      return;
+    }
+  }
+}
+
+function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // Fast atomic single-class save for CCC & CMC homeroom teachers
+    // 0. Upload WebP Photo to Google Drive (no large Base64 inside Sheet cells)
+    if (payload.action === "upload_photo" &amp;&amp; payload.base64Data) {
+      var cleanB64 = String(payload.base64Data).replace(/^data:[^;]+;base64,/, "");
+      var mime = payload.mimeType || "image/webp";
+      var fName = payload.fileName || ("photo_" + new Date().getTime() + ".webp");
+      var bytes = Utilities.base64Decode(cleanB64);
+      var blob = Utilities.newBlob(bytes, mime, fName);
+      var folder = getOrCreatePhotoFolder();
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Sharing.VIEW);
+      var fileId = file.getId();
+      return jsonOut({
+        status: "success",
+        fileId: fileId,
+        photo_url: "https://drive.google.com/uc?export=view&amp;id=" + fileId
+      });
+    }
+
+    // 1. Fast atomic single-class save for CCC & CMC homeroom teachers (no staff/other sheets touched)
     if ((payload.action === "saveCccClass" || payload.action === "saveCmcClass") &amp;&amp; payload.targetClass &amp;&amp; payload.classData &amp;&amp; !payload.staff) {
       var lock = LockService.getScriptLock();
-      lock.waitLock(15000);
+      if (!lock.tryLock(15000)) {
+        return jsonOut({ status: "error", code: "LOCK_BUSY", message: "ប្រព័ន្ធកំពុងរវល់ សូមព្យាយាមម្ដងទៀត!" });
+      }
       try {
         var clsName = String(payload.targetClass);
-        var sheetTitle = payload.action === "saveCmcClass" ? "CMC_Classes" : "CCC_Classes";
+        var isCmc = payload.action === "saveCmcClass";
+        var sheetTitle = isCmc ? "CMC_Classes" : "CCC_Classes";
         var targetSheet = ss.getSheetByName(sheetTitle) || ss.insertSheet(sheetTitle);
-        if (targetSheet.getLastRow() === 0) targetSheet.appendRow(["ClassName", "JSONData"]);
+        if (targetSheet.getLastRow() === 0) targetSheet.getRange(1, 1, 1, 2).setValues([["ClassName", "JSONData"]]);
         var updatedRow = false;
+        var clsJson = JSON.stringify(payload.classData);
         if (targetSheet.getLastRow() &gt; 1) {
-          var rows = targetSheet.getRange(2, 1, targetSheet.getLastRow() - 1, 2).getValues();
+          var rows = targetSheet.getRange(2, 1, targetSheet.getLastRow() - 1, 1).getDisplayValues();
           for (var r = 0; r &lt; rows.length; r++) {
             if (String(rows[r][0]) === clsName) {
-              targetSheet.getRange(r + 2, 2).setValue(JSON.stringify(payload.classData));
+              targetSheet.getRange(r + 2, 2).setValue(clsJson);
               updatedRow = true;
               break;
             }
           }
         }
-        if (!updatedRow) targetSheet.appendRow([clsName, JSON.stringify(payload.classData)]);
-        return ContentService.createTextOutput(JSON.stringify({ status: "success", targetClass: clsName })).setMimeType(ContentService.MimeType.JSON);
+        if (!updatedRow) {
+          targetSheet.getRange(targetSheet.getLastRow() + 1, 1, 1, 2).setValues([[clsName, clsJson]]);
+        }
+        if (payload.academicYear) {
+          updateClassInsideAcademicYears(ss, String(payload.academicYear), isCmc ? "cmcClasses" : "cccClasses", clsName, payload.classData);
+        }
+        return jsonOut({ status: "success", action: payload.action, targetClass: clsName, savedAt: new Date().toISOString() });
       } finally {
         lock.releaseLock();
       }
     }
 
-    // 1. StaffList (Active Year)
-    var staffSheet = ss.getSheetByName("StaffList") || ss.insertSheet("StaffList");
-    staffSheet.clear();
-    staffSheet.appendRow(["ID","Code","Name","Gender","DOB","Type","Role","Tier","ClassName","Students","Status","Degree","Phone","Notes","Photo","Shift2Class","Shift2Students","Shift1Female","Shift1Duration","Shift2Female","Shift2Duration"]);
-    (payload.staff || []).forEach(function(s) {
-      staffSheet.appendRow([s.id, s.code, s.name, s.gender, s.dob, s.type, s.role, s.tier, s.className, s.students, s.status, s.degree, s.phone || "", s.notes, s.photo || "", s.shift2Class || "", s.shift2Students || 0, s.shift1Female || 0, s.shift1Duration || "", s.shift2Female || 0, s.shift2Duration || ""]);
-    });
-
-    // 2. SchoolConfig
-    if (payload.config) {
-      var cfgSheet = ss.getSheetByName("SchoolConfig") || ss.insertSheet("SchoolConfig");
-      cfgSheet.clear();
-      cfgSheet.appendRow(["Key", "Value"]);
-      Object.keys(payload.config).forEach(function(k) {
-        cfgSheet.appendRow([k, typeof payload.config[k] === "boolean" ? String(payload.config[k]) : (payload.config[k] || "")]);
-      });
-      if (payload.activeAcademicYear) cfgSheet.appendRow(["activeAcademicYear", String(payload.activeAcademicYear)]);
-      if (payload.academicYearsList) cfgSheet.appendRow(["academicYearsList", JSON.stringify(payload.academicYearsList)]);
+    // 2. Admin Full or Partial Dirty-Flag Batch Sync (Lock + Single setValues per modified Sheet)
+    var adminLock = LockService.getScriptLock();
+    if (!adminLock.tryLock(15000)) {
+      return jsonOut({ status: "error", code: "LOCK_BUSY", message: "ប្រព័ន្ធកំពុងរវល់ សូមព្យាយាមម្ដងទៀត!" });
     }
+    try {
+      // 2.1 StaffList (preserve exact DOB text and leading zeros on Phone/Code with '@')
+      if (payload.staff) {
+        var staffRows = [["ID","Code","Name","Gender","DOB","Type","Role","Tier","ClassName","Students","Status","Degree","Phone","Notes","Photo","Shift2Class","Shift2Students","Shift1Female","Shift1Duration","Shift2Female","Shift2Duration"]];
+        payload.staff.forEach(function(s) {
+          staffRows.push([
+            String(s.id || ""), String(s.code || ""), String(s.name || ""), String(s.gender || ""), String(s.dob || ""),
+            String(s.type || ""), String(s.role || ""), String(s.tier || ""), String(s.className || ""), Number(s.students) || 0,
+            String(s.status || ""), String(s.degree || ""), String(s.phone || ""), String(s.notes || ""), String(s.photo || ""),
+            String(s.shift2Class || ""), Number(s.shift2Students) || 0, Number(s.shift1Female) || 0, String(s.shift1Duration || ""),
+            Number(s.shift2Female) || 0, String(s.shift2Duration || "")
+          ]);
+        });
+        writeSheetBatch(ss, "StaffList", staffRows, true);
+      }
 
-    // 3. SchoolStats (Multi-year stats table)
-    if (payload.stats) {
-      var statsSheet = ss.getSheetByName("SchoolStats") || ss.insertSheet("SchoolStats");
-      statsSheet.clear();
-      statsSheet.appendRow(["AcademicYear", "JSONData"]);
-      payload.stats.forEach(function(row) { statsSheet.appendRow([row.year || "", JSON.stringify(row)]); });
-    }
+      // 2.2 SchoolConfig
+      if (payload.config) {
+        var cfgRows = [["Key", "Value"]];
+        Object.keys(payload.config).forEach(function(k) {
+          cfgRows.push([k, typeof payload.config[k] === "boolean" ? String(payload.config[k]) : String(payload.config[k] || "")]);
+        });
+        if (payload.activeAcademicYear) cfgRows.push(["activeAcademicYear", String(payload.activeAcademicYear)]);
+        if (payload.academicYearsList) cfgRows.push(["academicYearsList", JSON.stringify(payload.academicYearsList)]);
+        writeSheetBatch(ss, "SchoolConfig", cfgRows, true);
+      }
 
-    // 4. HealthCommittee (Active Year)
-    if (payload.healthCommittee) {
-      var hSheet = ss.getSheetByName("HealthCommittee") || ss.insertSheet("HealthCommittee");
-      hSheet.clear();
-      hSheet.appendRow(["Slot", "Role", "Name", "Photo"]);
-      payload.healthCommittee.forEach(function(m, i) { hSheet.appendRow([i + 1, m.role || "", m.name || "", m.photo || ""]); });
-    }
+      // 2.3 SchoolStats
+      if (payload.stats) {
+        var statsRows = [["AcademicYear", "JSONData"]];
+        payload.stats.forEach(function(row) { statsRows.push([String(row.year || ""), JSON.stringify(row)]); });
+        writeSheetBatch(ss, "SchoolStats", statsRows, false);
+      }
 
-    // 5. SMC (គ.គ.ស - Active Year)
-    if (payload.smcCommittee) {
-      var smcSheet = ss.getSheetByName("SMC_Committee") || ss.insertSheet("SMC_Committee");
-      smcSheet.clear();
-      smcSheet.appendRow(["Slot", "Role", "Subtitle", "Name", "Photo"]);
-      payload.smcCommittee.forEach(function(m, i) { smcSheet.appendRow([i + 1, m.role || "", m.subtitle || "", m.name || "", m.photo || ""]); });
-    }
-    if (payload.smcCandidates) {
-      var candSheet = ss.getSheetByName("SMC_Candidates") || ss.insertSheet("SMC_Candidates");
-      candSheet.clear();
-      candSheet.appendRow(["Index", "Name", "Info", "Votes", "Photo"]);
-      payload.smcCandidates.forEach(function(c, i) { candSheet.appendRow([i + 1, c.name || "", c.info || "", c.votes || 0, c.photo || ""]); });
-    }
+      // 2.4 HealthCommittee
+      if (payload.healthCommittee) {
+        var hRows = [["Slot", "Role", "Name", "Photo"]];
+        payload.healthCommittee.forEach(function(m, i) { hRows.push([i + 1, String(m.role || ""), String(m.name || ""), String(m.photo || "")]); });
+        writeSheetBatch(ss, "HealthCommittee", hRows, false);
+      }
 
-    // 6. CMC (គ.គ.ថ - តាមថ្នាក់នីមួយៗ)
-    if (payload.cmcClasses) {
-      var cmcSheet = ss.getSheetByName("CMC_Classes") || ss.insertSheet("CMC_Classes");
-      cmcSheet.clear();
-      cmcSheet.appendRow(["ClassName", "JSONData"]);
-      Object.keys(payload.cmcClasses).forEach(function(cls) {
-        cmcSheet.appendRow([cls, JSON.stringify(payload.cmcClasses[cls])]);
-      });
-    }
+      // 2.5 SMC (គ.គ.ស)
+      if (payload.smcCommittee) {
+        var smcRows = [["Slot", "Role", "Subtitle", "Name", "Photo"]];
+        payload.smcCommittee.forEach(function(m, i) { smcRows.push([i + 1, String(m.role || ""), String(m.subtitle || ""), String(m.name || ""), String(m.photo || "")]); });
+        writeSheetBatch(ss, "SMC_Committee", smcRows, false);
+      }
+      if (payload.smcCandidates) {
+        var candRows = [["Index", "Name", "Info", "Votes", "Photo"]];
+        payload.smcCandidates.forEach(function(c, i) { candRows.push([i + 1, String(c.name || ""), String(c.info || ""), Number(c.votes) || 0, String(c.photo || "")]); });
+        writeSheetBatch(ss, "SMC_Candidates", candRows, false);
+      }
 
-    // 7. CCC (ក្រុមប្រឹក្សាកុមារ - តាមថ្នាក់នីមួយៗ)
-    if (payload.cccClasses) {
-      var cccSheet = ss.getSheetByName("CCC_Classes") || ss.insertSheet("CCC_Classes");
-      cccSheet.clear();
-      cccSheet.appendRow(["ClassName", "JSONData"]);
-      Object.keys(payload.cccClasses).forEach(function(cls) {
-        cccSheet.appendRow([cls, JSON.stringify(payload.cccClasses[cls])]);
-      });
-    }
+      // 2.6 CMC (គ.គ.ថ)
+      if (payload.cmcClasses) {
+        var cmcRows = [["ClassName", "JSONData"]];
+        Object.keys(payload.cmcClasses).forEach(function(cls) { cmcRows.push([cls, JSON.stringify(payload.cmcClasses[cls])]); });
+        writeSheetBatch(ss, "CMC_Classes", cmcRows, false);
+      }
 
-    // 8. AcademicYears (Full Multi-Year Archive - គ្រប់ឆ្នាំសិក្សាទាំងអស់)
-    if (payload.academicYearsData) {
-      var yrSheet = ss.getSheetByName("AcademicYears") || ss.insertSheet("AcademicYears");
-      yrSheet.clear();
-      var chunkSize = 45000;
-      var maxChunks = 4;
-      var yearKeys = Object.keys(payload.academicYearsData);
-      var rowsToWrite = yearKeys.map(function(yr) {
-        var jsonStr = JSON.stringify(payload.academicYearsData[yr]);
-        var needed = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
-        if (needed &gt; maxChunks) maxChunks = needed;
-        var row = [yr];
-        for (var c = 0; c &lt; needed; c++) {
-          row.push(jsonStr.slice(c * chunkSize, (c + 1) * chunkSize));
-        }
-        return row;
-      });
-      var headerRow = ["AcademicYear"];
-      for (var h = 1; h &lt;= maxChunks; h++) headerRow.push("JSONChunk" + h);
-      yrSheet.appendRow(headerRow);
-      rowsToWrite.forEach(function(r) {
-        while (r.length &lt; maxChunks + 1) r.push("");
-        yrSheet.appendRow(r);
-      });
-    }
+      // 2.7 CCC (ក្រុមប្រឹក្សាកុមារ)
+      if (payload.cccClasses) {
+        var cccRows = [["ClassName", "JSONData"]];
+        Object.keys(payload.cccClasses).forEach(function(cls) { cccRows.push([cls, JSON.stringify(payload.cccClasses[cls])]); });
+        writeSheetBatch(ss, "CCC_Classes", cccRows, false);
+      }
 
-    return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+      // 2.8 AcademicYears (Full archive or single active year upsert)
+      if (payload.academicYearsData) {
+        var chunkSize = 45000;
+        var maxChunks = 4;
+        var yearKeys = Object.keys(payload.academicYearsData);
+        var rowsToWrite = yearKeys.map(function(yr) {
+          var jsonStr = JSON.stringify(payload.academicYearsData[yr]);
+          var needed = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
+          if (needed &gt; maxChunks) maxChunks = needed;
+          var row = [yr];
+          for (var c = 0; c &lt; needed; c++) row.push(jsonStr.slice(c * chunkSize, (c + 1) * chunkSize));
+          return row;
+        });
+        var headerRow = ["AcademicYear"];
+        for (var h = 1; h &lt;= maxChunks; h++) headerRow.push("JSONChunk" + h);
+        var yrBatch = [headerRow];
+        rowsToWrite.forEach(function(r) {
+          while (r.length &lt; maxChunks + 1) r.push("");
+          yrBatch.push(r);
+        });
+        writeSheetBatch(ss, "AcademicYears", yrBatch, false);
+      } else if (payload.activeYearKey &amp;&amp; payload.activeYearSnapshot) {
+        upsertAcademicYearRow(ss, payload.activeYearKey, payload.activeYearSnapshot);
+      }
+
+      return jsonOut({ status: "success", partial: !!payload.partialSync, savedAt: new Date().toISOString() });
+    } finally {
+      adminLock.releaseLock();
+    }
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ status: "error", message: err.toString() });
   }
 }
 
@@ -4126,13 +4247,24 @@ function recordCccVote(className, selectedIndices) {
 }
 
 function doGet(e) {
+  if (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action === "get_image" &amp;&amp; e.parameter.id) {
+    try {
+      var file = DriveApp.getFileById(String(e.parameter.id));
+      var blob = file.getBlob();
+      var mime = blob.getContentType() || "image/webp";
+      var b64 = Utilities.base64Encode(blob.getBytes());
+      return jsonOut({ status: "success", id: String(e.parameter.id), mimeType: mime, dataUrl: "data:" + mime + ";base64," + b64 });
+    } catch (imgErr) {
+      return jsonOut({ status: "error", message: imgErr.toString() });
+    }
+  }
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (e &amp;&amp; e.parameter &amp;&amp; e.parameter.page === "vote_ccc") {
     var clsName = e.parameter.class || "";
     var schoolName = "សាលាបឋមសិក្សា";
     var cfgSheet = ss.getSheetByName("SchoolConfig");
     if (cfgSheet &amp;&amp; cfgSheet.getLastRow() &gt; 1) {
-      cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getValues().forEach(function(r) {
+      cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getDisplayValues().forEach(function(r) {
         if (r[0] === "school" &amp;&amp; r[1]) schoolName = String(r[1]);
       });
     }
@@ -4180,7 +4312,7 @@ function doGet(e) {
     var schoolName = "សាលាបឋមសិក្សា";
     var cfgSheet = ss.getSheetByName("SchoolConfig");
     if (cfgSheet &amp;&amp; cfgSheet.getLastRow() &gt; 1) {
-      cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getValues().forEach(function(r) {
+      cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getDisplayValues().forEach(function(r) {
         if (r[0] === "school" &amp;&amp; r[1]) schoolName = String(r[1]);
       });
     }
@@ -4227,7 +4359,7 @@ function doGet(e) {
     var schoolName = "សាលាបឋមសិក្សា";
     var cfgSheet = ss.getSheetByName("SchoolConfig");
     if (cfgSheet &amp;&amp; cfgSheet.getLastRow() &gt; 1) {
-      cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getValues().forEach(function(r) {
+      cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getDisplayValues().forEach(function(r) {
         if (r[0] === "school" &amp;&amp; r[1]) schoolName = String(r[1]);
       });
     }
@@ -4268,14 +4400,14 @@ function doGet(e) {
   var staff = [], config = {}, stats = [], healthCommittee = [], smcCommittee = [], smcCandidates = [], academicYearsList = [], activeAcademicYear = "";
   var stSheet = ss.getSheetByName("StaffList");
   if (stSheet &amp;&amp; stSheet.getLastRow() &gt; 1) {
-    var rows = stSheet.getRange(2, 1, stSheet.getLastRow() - 1, 21).getValues();
+    var rows = stSheet.getRange(2, 1, stSheet.getLastRow() - 1, 21).getDisplayValues();
     staff = rows.map(function(r) {
       return { id: String(r[0]), code: String(r[1]), name: String(r[2]), gender: String(r[3]), dob: String(r[4]), type: String(r[5]), role: String(r[6]), tier: String(r[7]), className: String(r[8]), students: Number(r[9])||0, status: String(r[10]), degree: String(r[11]), phone: String(r[12]), notes: String(r[13]), photo: String(r[14]), shift2Class: String(r[15]), shift2Students: Number(r[16])||0, shift1Female: Number(r[17])||0, shift1Duration: String(r[18]), shift2Female: Number(r[19])||0, shift2Duration: String(r[20]) };
     });
   }
   var cfgSheet = ss.getSheetByName("SchoolConfig");
   if (cfgSheet &amp;&amp; cfgSheet.getLastRow() &gt; 1) {
-    cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getValues().forEach(function(r) {
+    cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getDisplayValues().forEach(function(r) {
       if (r[0] === "activeAcademicYear") activeAcademicYear = String(r[1] || "");
       else if (r[0] === "academicYearsList") { try { academicYearsList = JSON.parse(r[1]); } catch (ex) {} }
       else config[r[0]] = (r[1] === "true") ? true : (r[1] === "false" ? false : r[1]);
@@ -4289,19 +4421,19 @@ function doGet(e) {
   }
   var hSheet = ss.getSheetByName("HealthCommittee");
   if (hSheet &amp;&amp; hSheet.getLastRow() &gt; 1) {
-    healthCommittee = hSheet.getRange(2, 1, hSheet.getLastRow() - 1, 4).getValues().map(function(r) {
+    healthCommittee = hSheet.getRange(2, 1, hSheet.getLastRow() - 1, 4).getDisplayValues().map(function(r) {
       return { role: String(r[1]), name: String(r[2]), photo: String(r[3]) };
     });
   }
   var smcSheet = ss.getSheetByName("SMC_Committee");
   if (smcSheet &amp;&amp; smcSheet.getLastRow() &gt; 1) {
-    smcCommittee = smcSheet.getRange(2, 1, smcSheet.getLastRow() - 1, 5).getValues().map(function(r) {
+    smcCommittee = smcSheet.getRange(2, 1, smcSheet.getLastRow() - 1, 5).getDisplayValues().map(function(r) {
       return { role: String(r[1]), subtitle: String(r[2]), name: String(r[3]), photo: String(r[4]) };
     });
   }
   var candSheet = ss.getSheetByName("SMC_Candidates");
   if (candSheet &amp;&amp; candSheet.getLastRow() &gt; 1) {
-    smcCandidates = candSheet.getRange(2, 1, candSheet.getLastRow() - 1, 5).getValues().map(function(r) {
+    smcCandidates = candSheet.getRange(2, 1, candSheet.getLastRow() - 1, 5).getDisplayValues().map(function(r) {
       return { name: String(r[1]), info: String(r[2]), votes: Number(r[3])||0, photo: String(r[4]) };
     });
   }
@@ -4334,7 +4466,7 @@ function doGet(e) {
       }
     });
   }
-  return ContentService.createTextOutput(JSON.stringify({ status: "success", staff: staff, config: config, stats: stats, healthCommittee: healthCommittee, smcCommittee: smcCommittee, smcCandidates: smcCandidates, cmcClasses: cmcClasses, cccClasses: cccClasses, activeAcademicYear: activeAcademicYear, academicYearsList: academicYearsList, academicYearsData: academicYearsData })).setMimeType(ContentService.MimeType.JSON);
+  return jsonOut({ status: "success", staff: staff, config: config, stats: stats, healthCommittee: healthCommittee, smcCommittee: smcCommittee, smcCandidates: smcCandidates, cmcClasses: cmcClasses, cccClasses: cccClasses, activeAcademicYear: activeAcademicYear, academicYearsList: academicYearsList, academicYearsData: academicYearsData });
 }</textarea>
                     </div>
                 </div>
@@ -5622,6 +5754,60 @@ function doGet(e) {
         let unlockedCccClasses = {};
         let localOcrApiKey = '';
         let autoSyncTimer = null;
+        const dirtySections = new Set();
+        const driveImageDataCache = {};
+
+        function markDirty(sectionOrList) {
+            if (!sectionOrList) return;
+            const list = Array.isArray(sectionOrList) ? sectionOrList : [sectionOrList];
+            list.forEach(k => { if (k) dirtySections.add(k); });
+        }
+
+        function inferDirtySectionsFromTab() {
+            const tab = typeof currentActiveTab === 'string' ? currentActiveTab : '';
+            if (tab === 'schoolStats') return ['stats'];
+            if (tab === 'health') return ['healthCommittee'];
+            if (tab === 'smc') return ['smcCommittee', 'smcCandidates'];
+            if (tab === 'cmc') return ['cmcClasses'];
+            if (tab === 'ccc') return ['cccClasses', 'config'];
+            return ['staff', 'config'];
+        }
+
+        function setSyncStatusUI(state, customText = '') {
+            const pill = document.getElementById('sheetSyncStatusPill');
+            if (!pill) return;
+            if (state === 'idle') {
+                pill.className = 'hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border transition';
+                pill.innerHTML = '';
+                pill.onclick = null;
+                return;
+            }
+            if (state === 'pending' || state === 'saving') {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/50 transition';
+                pill.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${escapeHtml(customText || 'កំពុងរក្សាទុក...')}</span>`;
+                pill.onclick = null;
+                return;
+            }
+            if (state === 'saved') {
+                const nowStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 transition';
+                pill.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${escapeHtml(customText || `រក្សាទុករួចរាល់ ✓ (${nowStr})`)}</span>`;
+                pill.onclick = null;
+                return;
+            }
+            if (state === 'error') {
+                pill.className = 'cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/25 text-red-200 border border-red-400/60 hover:bg-red-500/40 transition';
+                pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${escapeHtml(customText || 'បរាជ័យ (រក្សាទុកក្នុងឧបករណ៍) — ចុចព្យាយាមម្ដងទៀត')}</span>`;
+                pill.onclick = () => retryDirtySync();
+            }
+        }
+
+        function retryDirtySync() {
+            if (!googleSheetUrl) { openSheetModal(); return; }
+            if (isSheetAdminUnlocked()) syncToGoogleSheet(true, false);
+            else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) saveCmcClassToGoogleSheet(false);
+            else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) saveCccClassToGoogleSheet(false);
+        }
 
         function sha256Hex(ascii) {
             const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
@@ -6003,7 +6189,7 @@ function doGet(e) {
             loadYearSnapshot(newYear);
             renderAll();
             showToast(`បានប្តូរទៅឆ្នាំសិក្សា ${newYear}!`, 'info');
-            triggerAutoSync();
+            triggerAutoSync(['config', 'academicYearsData']);
         }
 
         function openNewYearModal() {
@@ -6047,7 +6233,7 @@ function doGet(e) {
             closeNewYearModal();
             renderAll();
             showToast(`បានបង្កើតឆ្នាំសិក្សា "${yrName}" ជោគជ័យ!`, 'success');
-            triggerAutoSync();
+            triggerAutoSync(['config', 'academicYearsData']);
         }
 
         function deleteCurrentAcademicYear() {
@@ -6064,7 +6250,7 @@ function doGet(e) {
                 closeConfirmModal();
                 renderAll();
                 showToast('បានលុបឆ្នាំសិក្សារួចរាល់!', 'info');
-                triggerAutoSync();
+                triggerAutoSync(['config', 'academicYearsData']);
             };
             document.getElementById('confirmModal').classList.remove('hidden');
         }
@@ -6078,6 +6264,7 @@ function doGet(e) {
                 renderYearSearchList();
             }
             if (googleSheetUrl) {
+                markDirty(['config', 'academicYearsData']);
                 syncToGoogleSheet(true);
             } else {
                 showToast(`បានរក្សាទុកទិន្នន័យឆ្នាំសិក្សា ${activeAcademicYear} ក្នុងម៉ាស៊ីនជោគជ័យ!`, 'success');
@@ -6595,14 +6782,15 @@ function doGet(e) {
         function handleMottoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 500, 260, c => {
-                schoolConfig.mottoImage = c;
-                schoolConfig.showMotto = true;
-                renderHeader();
-                saveLocalCache();
+            r.onload = ev => compressImage(ev.target.result, 480, 260, webp => {
+                uploadCompressedPhotoToDrive(webp, 'motto', url => {
+                    schoolConfig.mottoImage = url;
+                    schoolConfig.showMotto = true;
+                    renderHeader();
+                    triggerAutoSync('config');
+                });
                 showToast('បានបញ្ចូលរូបបាវចនាជោគជ័យ!', 'success');
-                triggerAutoSync();
-            }, true);
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -6654,14 +6842,15 @@ function doGet(e) {
         function handleLogoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 240, 240, c => {
-                schoolConfig.logo = c;
-                schoolConfig.showLogo = true;
-                renderHeader();
-                saveLocalCache();
+            r.onload = ev => compressImage(ev.target.result, 240, 240, webp => {
+                uploadCompressedPhotoToDrive(webp, 'school_logo', url => {
+                    schoolConfig.logo = url;
+                    schoolConfig.showLogo = true;
+                    renderHeader();
+                    triggerAutoSync('config');
+                });
                 showToast('បានប្តូរឡូហ្គោសាលាជោគជ័យ!', 'success');
-                triggerAutoSync();
-            }, true);
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -6709,14 +6898,15 @@ function doGet(e) {
         function handleBgImageUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 1280, 900, c => {
-                schoolConfig.bgType = 'image';
-                schoolConfig.bgImage = c;
-                schoolConfig.bgCustomized = true;
-                applyBannerBackground();
-                saveLocalCache();
+            r.onload = ev => compressImage(ev.target.result, 480, 480, webp => {
+                uploadCompressedPhotoToDrive(webp, 'banner_bg', url => {
+                    schoolConfig.bgType = 'image';
+                    schoolConfig.bgImage = url;
+                    schoolConfig.bgCustomized = true;
+                    applyBannerBackground();
+                    triggerAutoSync('config');
+                });
                 showToast('បានប្តូររូបផ្ទៃខាងក្រោយបេនន័រជោគជ័យ!', 'success');
-                triggerAutoSync();
             });
             r.readAsDataURL(f);
             e.target.value = '';
@@ -7323,7 +7513,15 @@ function doGet(e) {
         function handleHealthPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 240, 300, c => { currentHealthPhoto = c; updateHealthPhotoUI(); });
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+                uploadCompressedPhotoToDrive(webp, 'health', (url, prevVal) => {
+                    if (!prevVal || currentHealthPhoto === prevVal) {
+                        currentHealthPhoto = url;
+                        updateHealthPhotoUI();
+                    }
+                    if (prevVal) replacePhotoInCollections(prevVal, url, 'healthCommittee');
+                });
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -8641,62 +8839,34 @@ function doGet(e) {
             saveLocalCache();
             renderCmcAccessUI();
 
+            setSyncStatusUI('saving', `កំពុងរក្សាទុក គ.គ.ថ ${targetClass}...`);
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ គ.គ.ថ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
-                if (isSheetAdminUnlocked()) {
-                    await syncToGoogleSheet(false);
-                    if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
-                    return;
-                }
-
-                // Class-teacher save: fetch freshest full Sheet state first so we only merge this unlocked CMC class
-                const res = await fetch(googleSheetUrl);
-                const remote = await res.json();
-                let mergedPayload;
                 const classSnapshot = JSON.parse(JSON.stringify(localCls));
+                const fastPayload = {
+                    action: 'saveCmcClass',
+                    targetClass,
+                    classData: classSnapshot,
+                    academicYear: activeAcademicYear
+                };
 
-                if (remote && remote.status === 'success') {
-                    const remoteCmc = (remote.cmcClasses && typeof remote.cmcClasses === 'object') ? remote.cmcClasses : {};
-                    remoteCmc[targetClass] = classSnapshot;
-                    const remoteYearsData = (remote.academicYearsData && typeof remote.academicYearsData === 'object') ? remote.academicYearsData : JSON.parse(JSON.stringify(academicYearsData || {}));
-                    const yrKey = activeAcademicYear;
-                    if (!remoteYearsData[yrKey]) remoteYearsData[yrKey] = buildEmptyYearPayload(yrKey);
-                    if (!remoteYearsData[yrKey].cmcClasses || typeof remoteYearsData[yrKey].cmcClasses !== 'object') remoteYearsData[yrKey].cmcClasses = {};
-                    remoteYearsData[yrKey].cmcClasses[targetClass] = classSnapshot;
-
-                    mergedPayload = {
-                        action: 'saveCmcClass',
-                        targetClass,
-                        classData: classSnapshot,
-                        staff: Array.isArray(remote.staff) && remote.staff.length ? remote.staff : staffList,
-                        config: remote.config && Object.keys(remote.config).length ? remote.config : schoolConfig,
-                        stats: Array.isArray(remote.stats) && remote.stats.length ? remote.stats : schoolStats,
-                        healthCommittee: Array.isArray(remote.healthCommittee) && remote.healthCommittee.length ? remote.healthCommittee : healthCommittee,
-                        smcCommittee: Array.isArray(remote.smcCommittee) && remote.smcCommittee.length ? remote.smcCommittee : smcCommittee,
-                        smcCandidates: Array.isArray(remote.smcCandidates) && remote.smcCandidates.length ? remote.smcCandidates : smcCandidates,
-                        cmcClasses: remoteCmc,
-                        cccClasses: remote.cccClasses && Object.keys(remote.cccClasses).length ? remote.cccClasses : cccClasses,
-                        activeAcademicYear: remote.activeAcademicYear || activeAcademicYear,
-                        academicYearsList: Array.isArray(remote.academicYearsList) && remote.academicYearsList.length ? remote.academicYearsList : academicYearsList,
-                        academicYearsData: remoteYearsData
-                    };
-                } else {
-                    mergedPayload = {
-                        action: 'saveCmcClass',
-                        targetClass,
-                        classData: classSnapshot
-                    };
-                }
-
-                await fetch(googleSheetUrl, {
+                const res = await fetch(googleSheetUrl, {
                     method: 'POST',
-                    mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(mergedPayload)
+                    body: JSON.stringify(fastPayload)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const resJson = await res.json();
+                if (!resJson || resJson.status !== 'success') {
+                    throw new Error((resJson && resJson.message) || 'Sheet save failed');
+                }
+                dirtySections.delete('cmcClasses');
+                setSyncStatusUI('saved');
                 if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
             } catch (err) {
-                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! សូមពិនិត្យអ៊ីនធឺណិត។', 'error');
+                markDirty('cmcClasses');
+                setSyncStatusUI('error');
+                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកបណ្ដោះអាសន្នក្នុងឧបករណ៍។', 'error');
             }
         }
 
@@ -8989,7 +9159,15 @@ function doGet(e) {
         function handleCmcPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 240, 300, c => { currentCmcPhoto = c; updateCmcPhotoUI(); });
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+                uploadCompressedPhotoToDrive(webp, 'cmc', (url, prevVal) => {
+                    if (!prevVal || currentCmcPhoto === prevVal) {
+                        currentCmcPhoto = url;
+                        updateCmcPhotoUI();
+                    }
+                    if (prevVal) replacePhotoInCollections(prevVal, url, 'cmcClasses');
+                });
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -9647,6 +9825,7 @@ function doGet(e) {
             saveLocalCache();
             closeCccPasscodesModal();
             showToast('បានរក្សាទុកលេខកូដតាមថ្នាក់ជោគជ័យ (កំពុងបញ្ជូនទៅ Sheet)!', 'success');
+            markDirty(['config', 'cccClasses', 'cmcClasses']);
             syncToGoogleSheet(true);
         }
 
@@ -9791,62 +9970,34 @@ function doGet(e) {
             saveLocalCache();
             renderCccAccessUI();
 
+            setSyncStatusUI('saving', `កំពុងរក្សាទុក ${targetClass}...`);
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
-                if (isSheetAdminUnlocked()) {
-                    await syncToGoogleSheet(false);
-                    if (!silent) showCccSheetSavedPopup(targetClass, localCls);
-                    return;
-                }
-
-                // Class-teacher save: fetch freshest full Sheet state first so we only merge this unlocked class without overwriting other classes or staff
-                const res = await fetch(googleSheetUrl);
-                const remote = await res.json();
-                let mergedPayload;
                 const classSnapshot = JSON.parse(JSON.stringify(localCls));
+                const fastPayload = {
+                    action: 'saveCccClass',
+                    targetClass,
+                    classData: classSnapshot,
+                    academicYear: activeAcademicYear
+                };
 
-                if (remote && remote.status === 'success') {
-                    const remoteCcc = (remote.cccClasses && typeof remote.cccClasses === 'object') ? remote.cccClasses : {};
-                    remoteCcc[targetClass] = classSnapshot;
-                    const remoteYearsData = (remote.academicYearsData && typeof remote.academicYearsData === 'object') ? remote.academicYearsData : JSON.parse(JSON.stringify(academicYearsData || {}));
-                    const yrKey = activeAcademicYear;
-                    if (!remoteYearsData[yrKey]) remoteYearsData[yrKey] = buildEmptyYearPayload(yrKey);
-                    if (!remoteYearsData[yrKey].cccClasses || typeof remoteYearsData[yrKey].cccClasses !== 'object') remoteYearsData[yrKey].cccClasses = {};
-                    remoteYearsData[yrKey].cccClasses[targetClass] = classSnapshot;
-
-                    mergedPayload = {
-                        action: 'saveCccClass',
-                        targetClass,
-                        classData: classSnapshot,
-                        staff: Array.isArray(remote.staff) && remote.staff.length ? remote.staff : staffList,
-                        config: remote.config && Object.keys(remote.config).length ? remote.config : schoolConfig,
-                        stats: Array.isArray(remote.stats) && remote.stats.length ? remote.stats : schoolStats,
-                        healthCommittee: Array.isArray(remote.healthCommittee) && remote.healthCommittee.length ? remote.healthCommittee : healthCommittee,
-                        smcCommittee: Array.isArray(remote.smcCommittee) && remote.smcCommittee.length ? remote.smcCommittee : smcCommittee,
-                        smcCandidates: Array.isArray(remote.smcCandidates) && remote.smcCandidates.length ? remote.smcCandidates : smcCandidates,
-                        cmcClasses: remote.cmcClasses && Object.keys(remote.cmcClasses).length ? remote.cmcClasses : cmcClasses,
-                        cccClasses: remoteCcc,
-                        activeAcademicYear: remote.activeAcademicYear || activeAcademicYear,
-                        academicYearsList: Array.isArray(remote.academicYearsList) && remote.academicYearsList.length ? remote.academicYearsList : academicYearsList,
-                        academicYearsData: remoteYearsData
-                    };
-                } else {
-                    mergedPayload = {
-                        action: 'saveCccClass',
-                        targetClass,
-                        classData: classSnapshot
-                    };
-                }
-
-                await fetch(googleSheetUrl, {
+                const res = await fetch(googleSheetUrl, {
                     method: 'POST',
-                    mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(mergedPayload)
+                    body: JSON.stringify(fastPayload)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const resJson = await res.json();
+                if (!resJson || resJson.status !== 'success') {
+                    throw new Error((resJson && resJson.message) || 'Sheet save failed');
+                }
+                dirtySections.delete('cccClasses');
+                setSyncStatusUI('saved');
                 if (!silent) showCccSheetSavedPopup(targetClass, localCls);
             } catch (err) {
-                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! សូមពិនិត្យអ៊ីនធឺណិត។', 'error');
+                markDirty('cccClasses');
+                setSyncStatusUI('error');
+                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកបណ្ដោះអាសន្នក្នុងឧបករណ៍។', 'error');
             }
         }
 
@@ -10139,22 +10290,23 @@ function doGet(e) {
             if (!f) return;
             if (!requireCccAdminForAction('មានតែ Admin ប៉ុណ្ណោះដែលអាចUpload រូបបាវចនា ឬឡូហ្គោទូទៅបាន!')) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 600, 320, c => {
-                const sch = ensureCccSchoolLevelData();
-                sch[field] = c;
-                if (field === 'mottoImage') { sch.useDefaultMotto = false; sch.showMotto = true; }
-                if (field === 'emblemImage') { sch.showEmblem = true; }
-                renderCccStructHeaderMedia();
-                renderCccSchoolLevelView();
-                saveLocalCache();
-                triggerAutoSync();
+            r.onload = ev => compressImage(ev.target.result, 480, 320, webp => {
+                uploadCompressedPhotoToDrive(webp, `ccc_${field}`, url => {
+                    const sch = ensureCccSchoolLevelData();
+                    sch[field] = url;
+                    if (field === 'mottoImage') { sch.useDefaultMotto = false; sch.showMotto = true; }
+                    if (field === 'emblemImage') { sch.showEmblem = true; }
+                    renderCccStructHeaderMedia();
+                    renderCccSchoolLevelView();
+                    triggerAutoSync('config');
+                });
                 showToast(
                     field === 'mottoImage'
                         ? 'បាន Upload រូបបាវចនាជោគជ័យ!'
                         : 'បាន Upload ឡូហ្គូក្រុមប្រឹក្សាកុមារជោគជ័យ!',
                     'success'
                 );
-            }, true);
+            });
             r.readAsDataURL(f);
         }
 
@@ -10873,7 +11025,15 @@ function doGet(e) {
         function handleCccPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 240, 300, c => { currentCccPhoto = c; updateCccPhotoUI(); });
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+                uploadCompressedPhotoToDrive(webp, 'ccc', (url, prevVal) => {
+                    if (!prevVal || currentCccPhoto === prevVal) {
+                        currentCccPhoto = url;
+                        updateCccPhotoUI();
+                    }
+                    if (prevVal) replacePhotoInCollections(prevVal, url, 'cccClasses');
+                });
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -11209,15 +11369,31 @@ function doGet(e) {
             const video = document.getElementById('cameraVideo'), canvas = document.getElementById('cameraCanvas');
             canvas.width = video.videoWidth || 320; canvas.height = video.videoHeight || 400;
             canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-            compressImage(canvas.toDataURL('image/jpeg', 0.85), 240, 300, c => {
-                currentModalPhoto = c; updateModalPhotoUI(); stopCamera();
+            compressImage(canvas.toDataURL('image/webp', 0.85), 480, 480, webp => {
+                stopCamera();
+                uploadCompressedPhotoToDrive(webp, 'staff_cam', (url, prevVal) => {
+                    if (!prevVal || currentModalPhoto === prevVal) {
+                        currentModalPhoto = url;
+                        updateModalPhotoUI();
+                    }
+                    if (prevVal) replacePhotoInCollections(prevVal, url, 'staff');
+                });
                 showToast('ថតរូបជោគជ័យ!', 'success');
             });
         }
         function handlePhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 240, 300, c => { currentModalPhoto = c; updateModalPhotoUI(); showToast('បានបញ្ចូលរូបភាពជោគជ័យ!', 'success'); });
+            r.onload = ev => compressImage(ev.target.result, 480, 480, webp => {
+                uploadCompressedPhotoToDrive(webp, 'staff', (url, prevVal) => {
+                    if (!prevVal || currentModalPhoto === prevVal) {
+                        currentModalPhoto = url;
+                        updateModalPhotoUI();
+                    }
+                    if (prevVal) replacePhotoInCollections(prevVal, url, 'staff');
+                });
+                showToast('បានបញ្ចូលរូបភាពជោគជ័យ!', 'success');
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -11225,14 +11401,110 @@ function doGet(e) {
         function compressImage(dataUrl, maxW, maxH, cb, keepPng = false) {
             const img = new Image();
             img.onload = () => {
+                const capW = Math.min(maxW || 480, 480);
                 let w = img.width, h = img.height;
-                const ratio = Math.min(maxW / w, maxH / h, 1);
-                w = Math.round(w * ratio); h = Math.round(h * ratio);
+                const ratio = Math.min(capW / w, (maxH || 480) / h, 1);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
                 const c = document.createElement('canvas'); c.width = w; c.height = h;
                 c.getContext('2d').drawImage(img, 0, 0, w, h);
-                cb(keepPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82));
+                let out = c.toDataURL('image/webp', 0.72);
+                if (!out || !out.startsWith('data:image/webp')) {
+                    out = keepPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.72);
+                }
+                cb(out);
             };
             img.src = dataUrl;
+        }
+
+        function extractDriveFileId(url) {
+            if (!url || typeof url !== 'string' || url.startsWith('data:')) return '';
+            if (!url.includes('drive.google.com') && !url.includes('googleusercontent.com') && !url.includes('action=get_image')) return '';
+            const m1 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (m1) return m1[1];
+            const m2 = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            return m2 ? m2[1] : '';
+        }
+
+        function replacePhotoInCollections(oldVal, newUrl, hintSection) {
+            if (!oldVal || !newUrl || oldVal === newUrl) return false;
+            let changed = false;
+            const swapArr = (arr) => {
+                (arr || []).forEach(item => {
+                    if (item && item.photo === oldVal) { item.photo = newUrl; changed = true; }
+                });
+            };
+            swapArr(staffList);
+            swapArr(healthCommittee);
+            swapArr(smcCommittee);
+            swapArr(smcCandidates);
+            Object.values(cmcClasses || {}).forEach(c => { swapArr(c.members); swapArr(c.candidates); });
+            Object.values(cccClasses || {}).forEach(c => { swapArr(c.members); swapArr(c.candidates); (c.branches || []).forEach(b => swapArr(b.members)); });
+            if (changed) {
+                renderAll();
+                triggerAutoSync(hintSection || inferDirtySectionsFromTab());
+            }
+            return changed;
+        }
+
+        async function uploadCompressedPhotoToDrive(webpDataUrl, filePrefix, applyCb) {
+            // 1. Optimistic immediate preview using compact WebP DataURL
+            applyCb(webpDataUrl, null);
+            if (!googleSheetUrl || !webpDataUrl || !webpDataUrl.startsWith('data:')) return;
+            try {
+                const mimeMatch = webpDataUrl.match(/^data:([^;]+);base64,/);
+                const mimeType = mimeMatch ? mimeMatch[1] : 'image/webp';
+                const ext = mimeType.includes('png') ? 'png' : (mimeType.includes('jpeg') ? 'jpg' : 'webp');
+                const base64Data = webpDataUrl.replace(/^data:[^;]+;base64,/, '');
+                const res = await fetch(googleSheetUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'upload_photo',
+                        fileName: `${filePrefix || 'photo'}_${Date.now()}.${ext}`,
+                        mimeType,
+                        base64Data
+                    })
+                });
+                if (!res.ok) return;
+                const json = await res.json();
+                if (json && json.status === 'success' && json.photo_url) {
+                    if (json.fileId) driveImageDataCache[json.fileId] = webpDataUrl;
+                    applyCb(json.photo_url, webpDataUrl);
+                }
+            } catch (err) {
+                // Keep compact WebP locally when offline or Drive upload fails
+            }
+        }
+
+        async function fetchDriveImageDataUrl(fileId) {
+            if (!fileId) return '';
+            if (driveImageDataCache[fileId]) return driveImageDataCache[fileId];
+            if (!googleSheetUrl) return '';
+            try {
+                const sep = googleSheetUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${googleSheetUrl}${sep}action=get_image&id=${encodeURIComponent(fileId)}`);
+                if (!res.ok) return '';
+                const json = await res.json();
+                if (json && json.status === 'success' && json.dataUrl) {
+                    driveImageDataCache[fileId] = json.dataUrl;
+                    return json.dataUrl;
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        async function preloadDriveImagesForElement(el) {
+            if (!el) return;
+            const ids = new Set();
+            el.querySelectorAll('img').forEach(img => {
+                const id = extractDriveFileId(img.getAttribute('src') || img.src || '');
+                if (id) ids.add(id);
+            });
+            const bgId = extractDriveFileId(el.style && el.style.backgroundImage ? el.style.backgroundImage : '');
+            if (bgId) ids.add(bgId);
+            if (!ids.size) return;
+            await Promise.all(Array.from(ids).map(id => fetchDriveImageDataUrl(id)));
         }
 
         function saveStaffForm(e) {
@@ -11276,7 +11548,7 @@ function doGet(e) {
             closeStaffModal();
             renderAll();
             showToast(existing ? 'បានធ្វើបច្ចុប្បន្នភាពព័ត៌មានបុគ្គលិករួចរាល់!' : 'បានបន្ថែមបុគ្គលិកថ្មីជោគជ័យ!', 'success');
-            triggerAutoSync();
+            triggerAutoSync(['staff', 'cmcClasses', 'cccClasses']);
         }
 
         function confirmDeleteStaff() {
@@ -11290,7 +11562,7 @@ function doGet(e) {
                 closeStaffModal();
                 renderAll();
                 showToast('បានលុបបុគ្គលិករួចរាល់!', 'info');
-                triggerAutoSync();
+                triggerAutoSync('staff');
             };
             document.getElementById('confirmModal').classList.remove('hidden');
         }
@@ -11761,20 +12033,28 @@ function doGet(e) {
             document.execCommand('copy');
             showToast('បានចម្លងកូដ Apps Script រួចរាល់!', 'success');
         }
-        function triggerAutoSync() {
+        function triggerAutoSync(sectionOrList = null) {
+            saveLocalCache();
             if (!googleSheetUrl) return;
+            const targetDirty = sectionOrList || inferDirtySectionsFromTab();
+            markDirty(targetDirty);
+
             if (isSheetAdminUnlocked()) {
+                setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
                 clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => syncToGoogleSheet(false), 1200);
+                autoSyncTimer = setTimeout(() => syncToGoogleSheet(false, false), 2800);
             } else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) {
+                setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
                 clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true), 1500);
+                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true), 2800);
             } else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
+                setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
                 clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true), 1500);
+                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true), 2800);
             }
         }
-        async function syncToGoogleSheet(manual = false) {
+
+        async function syncToGoogleSheet(manual = false, forceFull = false) {
             if (!isSheetAdminUnlocked()) {
                 if (manual) {
                     showToast('សូមវាយពាក្យសម្ងាត់ Admin ជាមុនសិន ដើម្បីបញ្ជូនទិន្នន័យទៅ Sheet!', 'error');
@@ -11787,28 +12067,56 @@ function doGet(e) {
                 return;
             }
             snapshotCurrentYear();
+
+            const usePartial = !forceFull && dirtySections.size > 0;
+            const sectionsToSend = usePartial ? Array.from(dirtySections) : ['staff', 'config', 'stats', 'healthCommittee', 'smcCommittee', 'smcCandidates', 'cmcClasses', 'cccClasses', 'academicYearsData'];
+            const payload = usePartial ? { partialSync: true } : {};
+
+            if (sectionsToSend.includes('staff')) payload.staff = staffList;
+            if (sectionsToSend.includes('config')) {
+                payload.config = schoolConfig;
+                payload.activeAcademicYear = activeAcademicYear;
+                payload.academicYearsList = academicYearsList;
+            }
+            if (sectionsToSend.includes('stats')) payload.stats = schoolStats;
+            if (sectionsToSend.includes('healthCommittee')) payload.healthCommittee = healthCommittee;
+            if (sectionsToSend.includes('smcCommittee')) payload.smcCommittee = smcCommittee;
+            if (sectionsToSend.includes('smcCandidates')) payload.smcCandidates = smcCandidates;
+            if (sectionsToSend.includes('cmcClasses')) payload.cmcClasses = cmcClasses;
+            if (sectionsToSend.includes('cccClasses')) payload.cccClasses = cccClasses;
+
+            if (sectionsToSend.includes('academicYearsData')) {
+                payload.academicYearsData = academicYearsData;
+                payload.activeAcademicYear = activeAcademicYear;
+                payload.academicYearsList = academicYearsList;
+            } else if (usePartial && activeAcademicYear && academicYearsData[activeAcademicYear]) {
+                payload.activeYearKey = activeAcademicYear;
+                payload.activeYearSnapshot = academicYearsData[activeAcademicYear];
+            }
+
+            setSyncStatusUI('saving');
             try {
-                await fetch(googleSheetUrl, {
+                const res = await fetch(googleSheetUrl, {
                     method: 'POST',
-                    mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        staff: staffList,
-                        config: schoolConfig,
-                        stats: schoolStats,
-                        healthCommittee,
-                        smcCommittee,
-                        smcCandidates,
-                        cmcClasses,
-                        cccClasses,
-                        activeAcademicYear,
-                        academicYearsList,
-                        academicYearsData
-                    })
+                    body: JSON.stringify(payload)
                 });
-                if (manual) showToast('បានរក្សាទុកទិន្នន័យគ្រប់ឆ្នាំសិក្សាទៅ Google Sheet ជោគជ័យ!', 'success');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const resJson = await res.json();
+                if (!resJson || resJson.status !== 'success') {
+                    throw new Error((resJson && resJson.message) || 'Sheet sync failed');
+                }
+                sectionsToSend.forEach(s => dirtySections.delete(s));
+                setSyncStatusUI('saved');
+                if (manual) {
+                    showToast(usePartial
+                        ? 'បានរក្សាទុកផ្នែកដែលបានកែទៅ Google Sheet ជោគជ័យ!'
+                        : 'បានរក្សាទុកទិន្នន័យគ្រប់ឆ្នាំសិក្សាទៅ Google Sheet ជោគជ័យ!', 'success');
+                }
             } catch (e) {
-                if (manual) showToast('មិនអាចភ្ជាប់ Google Sheet បានទេ!', 'error');
+                sectionsToSend.forEach(s => dirtySections.add(s));
+                setSyncStatusUI('error');
+                if (manual) showToast('មិនអាចភ្ជាប់ ឬរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍។', 'error');
             }
         }
         async function loadFromGoogleSheet(silent = false) {
@@ -11846,6 +12154,30 @@ function doGet(e) {
                             activeAcademicYear = data.activeAcademicYear;
                         } else if (!academicYearsData[activeAcademicYear]) {
                             activeAcademicYear = academicYearsList[0] || activeAcademicYear;
+                        }
+                        // Merge fresher class-level data from CMC_Classes / CCC_Classes into active year snapshot
+                        const yrSnap = academicYearsData[activeAcademicYear];
+                        if (yrSnap) {
+                            if (data.cmcClasses && typeof data.cmcClasses === 'object') {
+                                yrSnap.cmcClasses = yrSnap.cmcClasses || {};
+                                Object.keys(data.cmcClasses).forEach(cls => {
+                                    const remoteCls = data.cmcClasses[cls];
+                                    const archCls = yrSnap.cmcClasses[cls];
+                                    const rTs = Date.parse((remoteCls && (remoteCls.lastSheetSavedAt || remoteCls.lastEditedAt)) || 0) || 0;
+                                    const aTs = Date.parse((archCls && (archCls.lastSheetSavedAt || archCls.lastEditedAt)) || 0) || 0;
+                                    if (!archCls || rTs >= aTs) yrSnap.cmcClasses[cls] = remoteCls;
+                                });
+                            }
+                            if (data.cccClasses && typeof data.cccClasses === 'object') {
+                                yrSnap.cccClasses = yrSnap.cccClasses || {};
+                                Object.keys(data.cccClasses).forEach(cls => {
+                                    const remoteCls = data.cccClasses[cls];
+                                    const archCls = yrSnap.cccClasses[cls];
+                                    const rTs = Date.parse((remoteCls && (remoteCls.lastSheetSavedAt || remoteCls.lastEditedAt)) || 0) || 0;
+                                    const aTs = Date.parse((archCls && (archCls.lastSheetSavedAt || archCls.lastEditedAt)) || 0) || 0;
+                                    if (!archCls || rTs >= aTs) yrSnap.cccClasses[cls] = remoteCls;
+                                });
+                            }
                         }
                         loadYearSnapshot(activeAcademicYear);
                     } else if (Array.isArray(data.staff) && data.staff.length) {
@@ -11921,7 +12253,15 @@ function doGet(e) {
         function handleSmcPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 240, 300, c => { currentSmcPhoto = c; updateSmcPhotoUI(); });
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+                uploadCompressedPhotoToDrive(webp, 'smc', (url, prevVal) => {
+                    if (!prevVal || currentSmcPhoto === prevVal) {
+                        currentSmcPhoto = url;
+                        updateSmcPhotoUI();
+                    }
+                    if (prevVal) replacePhotoInCollections(prevVal, url, 'smcCommittee');
+                });
+            });
             r.readAsDataURL(f);
             e.target.value = '';
         }
@@ -11969,6 +12309,7 @@ function doGet(e) {
                 if (document.fonts && document.fonts.ready) {
                     await document.fonts.ready;
                 }
+                await preloadDriveImagesForElement(el);
                 const canvas = await html2canvas(el, {
                     scale: 2,
                     useCORS: true,
@@ -11979,6 +12320,17 @@ function doGet(e) {
                             node.style.overflow = 'visible';
                             node.style.textOverflow = 'clip';
                         });
+                        clonedDoc.querySelectorAll('img').forEach(img => {
+                            const id = extractDriveFileId(img.getAttribute('src') || img.src || '');
+                            if (id && driveImageDataCache[id]) img.src = driveImageDataCache[id];
+                        });
+                        const clonedTarget = clonedDoc.getElementById(elementId);
+                        if (clonedTarget && clonedTarget.style && clonedTarget.style.backgroundImage) {
+                            const bgId = extractDriveFileId(clonedTarget.style.backgroundImage);
+                            if (bgId && driveImageDataCache[bgId]) {
+                                clonedTarget.style.backgroundImage = `url('${driveImageDataCache[bgId]}')`;
+                            }
+                        }
                     }
                 });
                 const a = document.createElement('a');
