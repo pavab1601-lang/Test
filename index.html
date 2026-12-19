@@ -331,11 +331,20 @@
         .ccc-line-h { height: 2.5px; background-color: #0284c7; }
         .ccc-person { transition: transform 0.2s ease; }
         .ccc-person:hover { transform: translateY(-3px) scale(1.02); }
-        .ccc-readonly-mode .ccc-edit-only { display: none !important; }
+        .ccc-readonly-mode .ccc-edit-only,
+        .cmc-readonly-mode .cmc-edit-only { display: none !important; }
         .ccc-readonly-mode .ccc-person,
-        .ccc-readonly-mode .cmc-editable { cursor: default !important; }
-        .ccc-readonly-mode .ccc-person:hover { transform: none !important; }
-        .ccc-readonly-mode .cmc-editable:hover { background-color: transparent !important; outline: none !important; }
+        .ccc-readonly-mode .cmc-editable,
+        .cmc-readonly-mode .cmc-card-top,
+        .cmc-readonly-mode .cmc-card-member,
+        .cmc-readonly-mode [onclick*="openCmcMemberModal"],
+        .cmc-readonly-mode [onclick*="toggleCmcActivityMonth"],
+        .cmc-readonly-mode .cmc-editable { cursor: default !important; }
+        .ccc-readonly-mode .ccc-person:hover,
+        .cmc-readonly-mode .cmc-card-top:hover,
+        .cmc-readonly-mode .cmc-card-member:hover { transform: none !important; }
+        .ccc-readonly-mode .cmc-editable:hover,
+        .cmc-readonly-mode .cmc-editable:hover { background-color: transparent !important; outline: none !important; }
 
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -2398,14 +2407,23 @@
             <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex flex-wrap items-center gap-2">
                     <!-- 1.4 Select & Create Class -->
-                    <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5 text-xs">
                         <i class="fa-solid fa-door-open text-blue-600"></i>
                         <span class="font-bold text-blue-900">ជ្រើសរើសថ្នាក់៖</span>
                         <select id="cmcClassSelect" onchange="switchCmcClass(this.value)" class="bg-white border border-blue-300 rounded-lg px-2 py-1 text-xs font-bold text-blue-900 outline-none focus:ring-2 focus:ring-blue-500"><option value="ថ្នាក់ទី៣(ខ)">ថ្នាក់ទី៣(ខ)</option><option value="ថ្នាក់ទី២(ក)">ថ្នាក់ទី២(ក)</option><option value="ថ្នាក់ទី២(ខ)">ថ្នាក់ទី២(ខ)</option><option value="ថ្នាក់ទី៣(ក)" selected="">ថ្នាក់ទី៣(ក)</option><option value="ថ្នាក់ទី១(ក)">ថ្នាក់ទី១(ក)</option><option value="ថ្នាក់ទី១(ខ)">ថ្នាក់ទី១(ខ)</option><option value="ថ្នាក់ទី៤(ក)">ថ្នាក់ទី៤(ក)</option><option value="ថ្នាក់ទី៤(ខ)">ថ្នាក់ទី៤(ខ)</option><option value="ថ្នាក់ទី៥(ក)">ថ្នាក់ទី៥(ក)</option><option value="ថ្នាក់ទី៥(ខ)">ថ្នាក់ទី៥(ខ)</option><option value="ថ្នាក់ទី៦(ក)">ថ្នាក់ទី៦(ក)</option></select>
-                        <button type="button" onclick="openNewCmcClassModal()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition flex items-center gap-1" title="បង្កើតថ្នាក់ថ្មី">
+                        <span id="cmcClassLockBadge" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px]">
+                            <i class="fa-solid fa-lock"></i> មើលតែប៉ុណ្ណោះ
+                        </span>
+                        <button type="button" id="cmcClassAuthBtn" onclick="openClassPassModal('cmc')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition flex items-center gap-1" title="វាយលេខកូដសម្ងាត់ថ្នាក់ដើម្បីកែប្រែ">
+                            <i class="fa-solid fa-key"></i> ដោះសោថ្នាក់
+                        </button>
+                        <button type="button" id="cmcManagePinsBtn" onclick="openCccPasscodesModal()" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition flex items-center gap-1" title="Admin គ្រប់គ្រងលេខកូដសម្ងាត់គ្រប់ថ្នាក់">
+                            <i class="fa-solid fa-shield-halved"></i> លេខកូដថ្នាក់ (Admin)
+                        </button>
+                        <button type="button" id="cmcNewClassBtn" onclick="openNewCmcClassModal()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition flex items-center gap-1" title="បង្កើតថ្នាក់ថ្មី (Admin)">
                             <i class="fa-solid fa-plus"></i> បង្កើតថ្នាក់
                         </button>
-                        <button type="button" onclick="deleteCurrentCmcClass()" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition" title="លុបថ្នាក់នេះ">
+                        <button type="button" id="cmcDeleteClassBtn" onclick="deleteCurrentCmcClass()" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition" title="លុបថ្នាក់នេះ (Admin)">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
@@ -2434,7 +2452,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <button type="button" id="cmcSheetStatusBtn" onclick="openCmcCompletionStatusModal()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs sm:text-sm font-bold transition flex items-center gap-2 shadow-sm" title="មើលបញ្ជីថ្នាក់ដែលបានបំពេញ គ.គ.ថ ចូល Google Sheet">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>ស្ថានភាពបំពេញចូល Sheet (<span id="cmcFilledCountText">0/0</span>)</span>
+                    </button>
+                    <button type="button" id="cmcSaveToSheetBtn" onclick="saveCmcClassToGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
                     <button onclick="exportActiveCmcView()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
@@ -2462,7 +2484,7 @@
                         <i class="fa-solid fa-stamp"></i> ៣. សេចក្ដីសម្រេច គ.គ.ថ
                     </button>
                 </div>
-                <button type="button" id="cmcSyncDocsBtn" onclick="syncCmcAdminDocsFromMembers()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5">
+                <button type="button" id="cmcSyncDocsBtn" onclick="syncCmcAdminDocsFromMembers()" class="hidden cmc-edit-only px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5">
                     <i class="fa-solid fa-arrows-rotate"></i> ទាញឈ្មោះ &amp; សំឡេងឆ្នោតពីរចនាសម្ព័ន្ធឡើងវិញ
                 </button>
             </div>
@@ -2470,6 +2492,17 @@
             <div class="no-print bg-blue-50 border border-blue-200 text-blue-900 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2">
                 <i class="fa-solid fa-pen-to-square text-blue-600"></i>
                 <span><strong>គន្លឹះ៖</strong> <strong>រាល់ចំណុចនីមួយៗក្នុងឯកសារទាំង ៣ ទម្រង់ (រចនាសម្ព័ន្ធ, កំណត់ហេតុ, និងសេចក្ដីសម្រេច) អាចចុចកែតម្រូវដោយដៃបានទាំងអស់!</strong> ហើយពេលចុច <strong>«បោះពុម្ពឯកសារ គ.គ.ថ»</strong> ឬ <strong>«ទាញយករូប PNG»</strong> វានឹងចេញតែទម្រង់ដែលកំពុងបើកប៉ុណ្ណោះ។</span>
+            </div>
+
+            <!-- Read-Only Notice Banner when viewing a locked CMC class -->
+            <div id="cmcReadOnlyBanner" class="no-print hidden bg-amber-50 border-2 border-amber-300 text-amber-950 rounded-2xl px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-amber-600 text-base"></i>
+                    <span>កំពុងមើល <strong id="cmcReadOnlyClassName" class="text-red-700"></strong> ជាទម្រង់អានតែប៉ុណ្ណោះ (<strong>មិនអាចកែប្រែទិន្នន័យ គ.គ.ថ ថ្នាក់នេះបានទេ</strong>)។ សូមវាយលេខកូដសម្ងាត់ថ្នាក់ ប្រសិនបើអ្នកជាគ្រូបន្ទុកថ្នាក់នេះ ឬជា Admin។</span>
+                </div>
+                <button type="button" onclick="openClassPassModal('cmc')" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm shrink-0">
+                    <i class="fa-solid fa-key"></i> បញ្ចូលលេខកូដដោះសោថ្នាក់
+                </button>
             </div>
 
             <!-- SUB-VIEW 1: Official Class Management Committee Structure Document -->
@@ -2690,7 +2723,7 @@
                         <div class="space-y-2.5 pt-4 border-t-2 border-slate-200">
                             <div class="flex items-center justify-between gap-2">
                                 <h3 class="font-moul text-sm sm:text-base text-blue-900 text-center flex-1">តារាងផែនការសកម្មភាពប្រចាំឆ្នាំ</h3>
-                                <button type="button" onclick="addCmcActivityRow()" class="no-print px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
+                                <button type="button" onclick="addCmcActivityRow()" class="no-print cmc-edit-only px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
                                     <i class="fa-solid fa-plus"></i> បន្ថែមសកម្មភាព
                                 </button>
                             </div>
@@ -2700,7 +2733,7 @@
                                         <tr class="bg-blue-900 text-white">
                                             <th rowspan="2" class="border border-slate-700 p-2 text-left min-w-[260px]">សកម្មភាព</th>
                                             <th colspan="10" class="border border-slate-700 p-1.5 text-center font-moul">កាលវិភាគ (ខែ)</th>
-                                            <th rowspan="2" class="no-print border border-slate-700 p-1.5 text-center w-10">លុប</th>
+                                            <th rowspan="2" class="no-print cmc-edit-only border border-slate-700 p-1.5 text-center w-10">លុប</th>
                                         </tr>
                                         <tr class="bg-blue-100 text-blue-950 font-bold text-center">
                                             <th class="border border-slate-700 p-1 w-8">១</th>
@@ -3886,26 +3919,27 @@
     var payload = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // Fast atomic single-class save for CCC homeroom teachers
-    if (payload.action === "saveCccClass" &amp;&amp; payload.targetClass &amp;&amp; payload.classData &amp;&amp; !payload.staff) {
+    // Fast atomic single-class save for CCC & CMC homeroom teachers
+    if ((payload.action === "saveCccClass" || payload.action === "saveCmcClass") &amp;&amp; payload.targetClass &amp;&amp; payload.classData &amp;&amp; !payload.staff) {
       var lock = LockService.getScriptLock();
       lock.waitLock(15000);
       try {
         var clsName = String(payload.targetClass);
-        var cccSheet = ss.getSheetByName("CCC_Classes") || ss.insertSheet("CCC_Classes");
-        if (cccSheet.getLastRow() === 0) cccSheet.appendRow(["ClassName", "JSONData"]);
+        var sheetTitle = payload.action === "saveCmcClass" ? "CMC_Classes" : "CCC_Classes";
+        var targetSheet = ss.getSheetByName(sheetTitle) || ss.insertSheet(sheetTitle);
+        if (targetSheet.getLastRow() === 0) targetSheet.appendRow(["ClassName", "JSONData"]);
         var updatedRow = false;
-        if (cccSheet.getLastRow() &gt; 1) {
-          var rows = cccSheet.getRange(2, 1, cccSheet.getLastRow() - 1, 2).getValues();
+        if (targetSheet.getLastRow() &gt; 1) {
+          var rows = targetSheet.getRange(2, 1, targetSheet.getLastRow() - 1, 2).getValues();
           for (var r = 0; r &lt; rows.length; r++) {
             if (String(rows[r][0]) === clsName) {
-              cccSheet.getRange(r + 2, 2).setValue(JSON.stringify(payload.classData));
+              targetSheet.getRange(r + 2, 2).setValue(JSON.stringify(payload.classData));
               updatedRow = true;
               break;
             }
           }
         }
-        if (!updatedRow) cccSheet.appendRow([clsName, JSON.stringify(payload.classData)]);
+        if (!updatedRow) targetSheet.appendRow([clsName, JSON.stringify(payload.classData)]);
         return ContentService.createTextOutput(JSON.stringify({ status: "success", targetClass: clsName })).setMimeType(ContentService.MimeType.JSON);
       } finally {
         lock.releaseLock();
@@ -5277,8 +5311,8 @@ function doGet(e) {
     <div id="cccStatusModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto max-h-[90vh] flex flex-col">
             <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-                    <i class="fa-solid fa-clipboard-check"></i> ស្ថានភាពបំពេញទិន្នន័យក្រុមប្រឹក្សាកុមារចូល Google Sheet
+                <h3 id="cccStatusModalTitle" class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-check"></i> <span>ស្ថានភាពបំពេញទិន្នន័យក្រុមប្រឹក្សាកុមារចូល Google Sheet</span>
                 </h3>
                 <button type="button" onclick="closeCccCompletionStatusModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
@@ -5287,7 +5321,7 @@ function doGet(e) {
             <div class="p-5 space-y-3 overflow-y-auto text-xs sm:text-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
                     <div id="cccStatusSummaryText" class="font-bold text-emerald-950 text-xs sm:text-sm"></div>
-                    <button type="button" onclick="loadFromGoogleSheet(false).then(renderCccCompletionStatusModal)" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                    <button type="button" onclick="loadFromGoogleSheet(false).then(renderActiveCompletionStatusModal)" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-rotate"></i> ទាញព័ត៌មានថ្មីពី Sheet
                     </button>
                 </div>
@@ -5312,7 +5346,7 @@ function doGet(e) {
                 <p id="cccSavedPopupDetails" class="text-slate-700 leading-relaxed"></p>
                 <div id="cccSavedPopupStats" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-950 font-semibold text-xs"></div>
                 <div class="flex flex-wrap justify-center gap-2 pt-2">
-                    <button type="button" onclick="closeCccSheetSavedPopup(); openCccCompletionStatusModal();" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                    <button type="button" id="cccSavedPopupViewAllBtn" onclick="closeCccSheetSavedPopup(); openActiveCompletionStatusModal();" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-list-check"></i> មើលស្ថានភាពថ្នាក់ទាំងអស់
                     </button>
                     <button type="button" onclick="closeCccSheetSavedPopup()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
@@ -8219,10 +8253,12 @@ function doGet(e) {
                 }
             });
             const syncBtn = document.getElementById('cmcSyncDocsBtn');
-            if (syncBtn) syncBtn.classList.toggle('hidden', view === 'structure');
+            if (syncBtn) syncBtn.classList.toggle('hidden', view === 'structure' || !canEditActiveCmcClass());
+            renderCmcAccessUI();
         }
 
         function syncCmcAdminDocsFromMembers(silent = false) {
+            if (!silent && !requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             ensureCmcAdminDocs(data);
             const rows = buildCmcAdminRows(data);
@@ -8325,32 +8361,40 @@ function doGet(e) {
         }
 
         function updateCmcMinutesField(field, val) {
+            if (!canEditActiveCmcClass()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             ensureCmcAdminDocs(data);
             data.minutes[field] = val.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
             triggerAutoSync();
         }
         function updateCmcDecisionField(field, val) {
+            if (!canEditActiveCmcClass()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             ensureCmcAdminDocs(data);
             data.decision[field] = val.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
             triggerAutoSync();
         }
         function updateCmcMinuteRowField(idx, field, val) {
+            if (!canEditActiveCmcClass()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             ensureCmcAdminDocs(data);
             if (!data.minutes.rows[idx]) return;
             data.minutes.rows[idx][field] = val.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
             triggerAutoSync();
         }
         function updateCmcDecisionRowField(idx, field, val) {
+            if (!canEditActiveCmcClass()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             ensureCmcAdminDocs(data);
             if (!data.decision.rows[idx]) return;
             data.decision.rows[idx][field] = val.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
             triggerAutoSync();
         }
@@ -8410,6 +8454,252 @@ function doGet(e) {
             };
         }
 
+        function canEditCmcClass(clsName) {
+            if (isSheetAdminUnlocked()) return true;
+            return !!(clsName && unlockedCccClasses && unlockedCccClasses[clsName]);
+        }
+
+        function canEditActiveCmcClass() {
+            return canEditCmcClass(activeCmcClass);
+        }
+
+        function requireCmcClassEdit() {
+            if (canEditActiveCmcClass()) return true;
+            showToast(`សូមវាយលេខកូដសម្ងាត់ថ្នាក់ "${activeCmcClass}" ជាមុនសិន ដើម្បីកែប្រែទិន្នន័យ គ.គ.ថ!`, 'error');
+            openClassPassModal('cmc');
+            return false;
+        }
+
+        function isCmcClassFilled(clsData) {
+            if (!clsData || typeof clsData !== 'object') return false;
+            if (clsData.lastSheetSavedAt || clsData.lastEditedAt) return true;
+            return (clsData.members || []).some((m, idx) => idx !== 1 && m && m.name && String(m.name).trim().length > 0);
+        }
+
+        function renderCmcAccessUI() {
+            const canEdit = canEditActiveCmcClass();
+            const isAdmin = isSheetAdminUnlocked();
+
+            const tabSec = document.getElementById('tab-cmc');
+            if (tabSec) tabSec.classList.toggle('cmc-readonly-mode', !canEdit);
+
+            const lockBadge = document.getElementById('cmcClassLockBadge');
+            const authBtn = document.getElementById('cmcClassAuthBtn');
+            const managePinsBtn = document.getElementById('cmcManagePinsBtn');
+            const newBtn = document.getElementById('cmcNewClassBtn');
+            const delBtn = document.getElementById('cmcDeleteClassBtn');
+            const roBanner = document.getElementById('cmcReadOnlyBanner');
+            const roName = document.getElementById('cmcReadOnlyClassName');
+
+            if (lockBadge) {
+                if (isAdmin) {
+                    lockBadge.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-600 text-white font-bold text-[11px]';
+                    lockBadge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Admin (កែបានគ្រប់ថ្នាក់)';
+                } else if (canEdit) {
+                    lockBadge.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]';
+                    lockBadge.innerHTML = '<i class="fa-solid fa-unlock"></i> បានដោះសោថ្នាក់នេះ';
+                } else {
+                    lockBadge.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px]';
+                    lockBadge.innerHTML = '<i class="fa-solid fa-lock"></i> មើលតែប៉ុណ្ណោះ';
+                }
+            }
+
+            if (authBtn) {
+                if (isAdmin) {
+                    authBtn.classList.add('hidden');
+                } else if (canEdit) {
+                    authBtn.classList.remove('hidden');
+                    authBtn.onclick = lockActiveCmcClass;
+                    authBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold transition flex items-center gap-1';
+                    authBtn.innerHTML = '<i class="fa-solid fa-lock"></i> ចាក់សោថ្នាក់';
+                } else {
+                    authBtn.classList.remove('hidden');
+                    authBtn.onclick = () => openClassPassModal('cmc');
+                    authBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition flex items-center gap-1';
+                    authBtn.innerHTML = '<i class="fa-solid fa-key"></i> ដោះសោថ្នាក់';
+                }
+            }
+
+            if (managePinsBtn) managePinsBtn.classList.toggle('hidden', !isAdmin);
+            if (newBtn) newBtn.classList.toggle('hidden', !isAdmin);
+            if (delBtn) delBtn.classList.toggle('hidden', !isAdmin);
+            if (roBanner) roBanner.classList.toggle('hidden', canEdit);
+            if (roName) roName.textContent = activeCmcClass || '';
+
+            const candSel = document.getElementById('cmcCandidateCountSelect');
+            if (candSel) candSel.disabled = !canEdit;
+
+            const saveBtn = document.getElementById('cmcSaveToSheetBtn');
+            if (saveBtn) saveBtn.classList.toggle('opacity-60', !canEdit);
+
+            const syncBtn = document.getElementById('cmcSyncDocsBtn');
+            if (syncBtn) syncBtn.classList.toggle('hidden', activeCmcSubView === 'structure' || !canEdit);
+
+            const keys = Object.keys(cmcClasses || {});
+            const filledCount = keys.filter(k => cmcClasses[k] && isCmcClassFilled(cmcClasses[k])).length;
+            const countSpan = document.getElementById('cmcFilledCountText');
+            if (countSpan) countSpan.textContent = `${toKhmerDigits(filledCount)}/${toKhmerDigits(keys.length)}`;
+
+            ['cmcView-structure', 'cmcView-minutes', 'cmcView-decision'].forEach(vid => {
+                const vEl = document.getElementById(vid);
+                if (vEl) {
+                    vEl.querySelectorAll('.cmc-editable').forEach(el => {
+                        el.setAttribute('contenteditable', canEdit ? 'true' : 'false');
+                    });
+                }
+            });
+        }
+
+        function lockActiveCmcClass() {
+            if (activeCmcClass && unlockedCccClasses[activeCmcClass]) {
+                delete unlockedCccClasses[activeCmcClass];
+                try { localStorage.setItem('talo_ccc_unlocked_classes', JSON.stringify(unlockedCccClasses)); } catch (e) {}
+            }
+            renderCmcView();
+            if (typeof renderCccView === 'function') renderCccView();
+            showToast(`បានចាក់សោ "${activeCmcClass}" វិញរួចរាល់!`, 'info');
+        }
+
+        function renderCmcCompletionStatusModal() {
+            activeClassStatusScope = 'cmc';
+            const titleEl = document.querySelector('#cccStatusModalTitle span');
+            if (titleEl) titleEl.textContent = 'ស្ថានភាពបំពេញទិន្នន័យ គ.គ.ថ ចូល Google Sheet';
+
+            const keys = getSortedClassNames(cmcClasses);
+            let savedSheetCount = 0;
+            let filledOnlyCount = 0;
+            const rowsHtml = keys.map((cls, i) => {
+                const d = cmcClasses[cls] || {};
+                const pres = (d.members && d.members[0] && d.members[0].name) ? d.members[0].name : '';
+                const teacher = (d.members && d.members[1] && d.members[1].name) ? d.members[1].name : '';
+                const memberFilledCount = (d.members || []).filter(m => m && m.name && m.name.trim()).length;
+                const savedAt = d.lastSheetSavedAt || '';
+                const filled = isCmcClassFilled(d);
+                if (savedAt) savedSheetCount++;
+                else if (filled) filledOnlyCount++;
+
+                let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">មិនទាន់បានបំពេញ</span>';
+                if (savedAt) {
+                    statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold"><i class="fa-solid fa-circle-check mr-1"></i>បានបំពេញចូល Sheet ✓</span>';
+                } else if (filled) {
+                    statusBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">មានទិន្នន័យ (មិនទាន់ចុចរក្សាទុក)</span>';
+                }
+
+                return `
+                    <tr class="border-t border-slate-200 ${cls === activeCmcClass ? 'bg-blue-50/70' : 'bg-white'}">
+                        <td class="p-2.5 text-center font-bold text-slate-500">${toKhmerDigits(i + 1)}</td>
+                        <td class="p-2.5 font-bold text-blue-900">${escapeHtml(cls)}</td>
+                        <td class="p-2.5">${statusBadge}</td>
+                        <td class="p-2.5 text-slate-700">${escapeHtml(pres || '-')}</td>
+                        <td class="p-2.5 text-center font-semibold">${escapeHtml(teacher || '-')} (${toKhmerDigits(memberFilledCount)}/${toKhmerDigits((d.members || []).length)})</td>
+                        <td class="p-2.5 text-[11px] text-slate-600">${savedAt ? escapeHtml(formatSavedTimestamp(savedAt)) : '-'}</td>
+                        <td class="p-2.5 text-center">
+                            <button type="button" onclick="switchCmcClass('${escapeHtml(cls).replace(/'/g, "\\'")}'); closeCccCompletionStatusModal();" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">មើលថ្នាក់</button>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            const sumEl = document.getElementById('cccStatusSummaryText');
+            if (sumEl) {
+                sumEl.textContent = `សរុប ${toKhmerDigits(keys.length)} ថ្នាក់ (គ.គ.ថ) — បានរក្សាទុកចូល Sheet៖ ${toKhmerDigits(savedSheetCount)} ថ្នាក់ | មានទិន្នន័យ៖ ${toKhmerDigits(savedSheetCount + filledOnlyCount)} ថ្នាក់`;
+            }
+            const wrapEl = document.getElementById('cccStatusTableWrap');
+            if (wrapEl) {
+                wrapEl.innerHTML = `
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 font-bold">
+                                <th class="p-2.5 text-center">ល.រ</th>
+                                <th class="p-2.5">ថ្នាក់រៀន</th>
+                                <th class="p-2.5">ស្ថានភាព</th>
+                                <th class="p-2.5">ប្រធាន គ.គ.ថ</th>
+                                <th class="p-2.5 text-center">គ្រូបន្ទុកថ្នាក់ / សមាជិក</th>
+                                <th class="p-2.5">ម៉ោងរក្សាទុកចូល Sheet</th>
+                                <th class="p-2.5 text-center">សកម្មភាព</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>`;
+            }
+        }
+
+        function openCmcCompletionStatusModal() {
+            renderCmcCompletionStatusModal();
+            document.getElementById('cccStatusModal').classList.remove('hidden');
+        }
+
+        async function saveCmcClassToGoogleSheet(silent = false) {
+            if (!requireCmcClassEdit()) return;
+            if (!googleSheetUrl) {
+                if (!silent) openSheetModal();
+                return;
+            }
+            const targetClass = activeCmcClass;
+            const localCls = getActiveCmcData();
+            localCls.lastSheetSavedAt = new Date().toISOString();
+            snapshotCurrentYear();
+            saveLocalCache();
+            renderCmcAccessUI();
+
+            if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ គ.គ.ថ ${targetClass} ទៅ Google Sheet...`, 'info');
+            try {
+                if (isSheetAdminUnlocked()) {
+                    await syncToGoogleSheet(false);
+                    if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
+                    return;
+                }
+
+                // Class-teacher save: fetch freshest full Sheet state first so we only merge this unlocked CMC class
+                const res = await fetch(googleSheetUrl);
+                const remote = await res.json();
+                let mergedPayload;
+                const classSnapshot = JSON.parse(JSON.stringify(localCls));
+
+                if (remote && remote.status === 'success') {
+                    const remoteCmc = (remote.cmcClasses && typeof remote.cmcClasses === 'object') ? remote.cmcClasses : {};
+                    remoteCmc[targetClass] = classSnapshot;
+                    const remoteYearsData = (remote.academicYearsData && typeof remote.academicYearsData === 'object') ? remote.academicYearsData : JSON.parse(JSON.stringify(academicYearsData || {}));
+                    const yrKey = activeAcademicYear;
+                    if (!remoteYearsData[yrKey]) remoteYearsData[yrKey] = buildEmptyYearPayload(yrKey);
+                    if (!remoteYearsData[yrKey].cmcClasses || typeof remoteYearsData[yrKey].cmcClasses !== 'object') remoteYearsData[yrKey].cmcClasses = {};
+                    remoteYearsData[yrKey].cmcClasses[targetClass] = classSnapshot;
+
+                    mergedPayload = {
+                        action: 'saveCmcClass',
+                        targetClass,
+                        classData: classSnapshot,
+                        staff: Array.isArray(remote.staff) && remote.staff.length ? remote.staff : staffList,
+                        config: remote.config && Object.keys(remote.config).length ? remote.config : schoolConfig,
+                        stats: Array.isArray(remote.stats) && remote.stats.length ? remote.stats : schoolStats,
+                        healthCommittee: Array.isArray(remote.healthCommittee) && remote.healthCommittee.length ? remote.healthCommittee : healthCommittee,
+                        smcCommittee: Array.isArray(remote.smcCommittee) && remote.smcCommittee.length ? remote.smcCommittee : smcCommittee,
+                        smcCandidates: Array.isArray(remote.smcCandidates) && remote.smcCandidates.length ? remote.smcCandidates : smcCandidates,
+                        cmcClasses: remoteCmc,
+                        cccClasses: remote.cccClasses && Object.keys(remote.cccClasses).length ? remote.cccClasses : cccClasses,
+                        activeAcademicYear: remote.activeAcademicYear || activeAcademicYear,
+                        academicYearsList: Array.isArray(remote.academicYearsList) && remote.academicYearsList.length ? remote.academicYearsList : academicYearsList,
+                        academicYearsData: remoteYearsData
+                    };
+                } else {
+                    mergedPayload = {
+                        action: 'saveCmcClass',
+                        targetClass,
+                        classData: classSnapshot
+                    };
+                }
+
+                await fetch(googleSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(mergedPayload)
+                });
+                if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
+            } catch (err) {
+                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! សូមពិនិត្យអ៊ីនធឺណិត។', 'error');
+            }
+        }
+
         function initDefaultCmcClasses() {
             // Auto-populate classes from scanned staffList
             staffList.filter(s => s.className).forEach(s => {
@@ -8436,7 +8726,7 @@ function doGet(e) {
         function populateCmcClassSelect() {
             const sel = document.getElementById('cmcClassSelect');
             if (!sel) return;
-            const keys = Object.keys(cmcClasses);
+            const keys = getSortedClassNames(cmcClasses);
             sel.innerHTML = keys.map(k => `<option value="${escapeHtml(k)}" ${k === activeCmcClass ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
         }
 
@@ -8448,6 +8738,7 @@ function doGet(e) {
         }
 
         function openNewCmcClassModal() {
+            if (!requireCccAdminForAction('មានតែ Admin ប៉ុណ្ណោះដែលអាចបង្កើតថ្នាក់ថ្មីបាន!')) return;
             document.getElementById('newCmcClassNameInput').value = '';
             document.getElementById('newCmcTeacherSelect').innerHTML = `<option value="">-- មិនទាន់ជ្រើសរើស --</option>` +
                 staffList.map((s, i) => `<option value="${i}">${escapeHtml(s.name)} (${escapeHtml(s.className || s.role)})</option>`).join('');
@@ -8457,6 +8748,7 @@ function doGet(e) {
 
         function createNewCmcClass(e) {
             e.preventDefault();
+            if (!requireCccAdminForAction('មានតែ Admin ប៉ុណ្ណោះដែលអាចបង្កើតថ្នាក់ថ្មីបាន!')) return;
             const name = document.getElementById('newCmcClassNameInput').value.trim();
             if (!name) return;
             if (cmcClasses[name]) {
@@ -8478,6 +8770,7 @@ function doGet(e) {
         }
 
         function deleteCurrentCmcClass() {
+            if (!requireCccAdminForAction('មានតែ Admin ប៉ុណ្ណោះដែលអាចលុបថ្នាក់បាន!')) return;
             const keys = Object.keys(cmcClasses);
             if (keys.length <= 1) {
                 showToast('ត្រូវរក្សាទុកយ៉ាងតិច ១ ថ្នាក់!', 'error');
@@ -8497,6 +8790,7 @@ function doGet(e) {
         }
 
         function changeCmcCandidateCount(val) {
+            if (!requireCmcClassEdit()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             const count = Math.max(5, parseInt(val, 10) || 7);
             data.memberCount = count;
@@ -8515,6 +8809,7 @@ function doGet(e) {
                 else newCands.push({ name: newMembers[i].name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`, info: newMembers[i].group || 'តំណាងមាតាបិតា', votes: 0, photo: newMembers[i].photo || '' });
             }
             data.candidates = newCands;
+            data.lastEditedAt = new Date().toISOString();
 
             renderCmcView();
             renderCmcCandidatesEditor();
@@ -8525,8 +8820,10 @@ function doGet(e) {
         }
 
         function updateCmcField(field, value) {
+            if (!canEditActiveCmcClass()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             data[field] = value.trim();
+            data.lastEditedAt = new Date().toISOString();
             if (field === 'classDisplay') {
                 document.getElementById('cmcHdrClassLabel').textContent = data.classDisplay;
                 document.getElementById('cmcTitleClass').textContent = data.classDisplay;
@@ -8597,7 +8894,7 @@ function doGet(e) {
                         const checked = act.months && act.months[mIdx];
                         return `<td onclick="toggleCmcActivityMonth(${rIdx}, ${mIdx})" class="border border-slate-700 p-1 text-center cursor-pointer hover:bg-amber-100 select-none font-bold ${checked ? 'bg-emerald-100 text-emerald-800' : ''}">${checked ? '✓' : ''}</td>`;
                     }).join('')}
-                    <td class="no-print border border-slate-700 p-1 text-center">
+                    <td class="no-print cmc-edit-only border border-slate-700 p-1 text-center">
                         <button type="button" onclick="deleteCmcActivityRow(${rIdx})" class="text-red-500 hover:text-red-700" title="លុបជួរ"><i class="fa-solid fa-trash-can"></i></button>
                     </td>
                 </tr>
@@ -8614,34 +8911,43 @@ function doGet(e) {
 
             // 5. Render Minutes & Decision Documents for this class
             renderCmcAdminDocs(data);
+            renderCmcAccessUI();
         }
 
         function toggleCmcActivityMonth(rIdx, mIdx) {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             if (!data.activities[rIdx]) return;
             data.activities[rIdx].months[mIdx] = !data.activities[rIdx].months[mIdx];
+            data.lastEditedAt = new Date().toISOString();
             renderCmcView();
             saveLocalCache();
             triggerAutoSync();
         }
         function updateCmcActivityText(rIdx, val) {
+            if (!canEditActiveCmcClass()) { renderCmcView(); return; }
             const data = getActiveCmcData();
             if (!data.activities[rIdx]) return;
             data.activities[rIdx].text = val.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
             triggerAutoSync();
         }
         function addCmcActivityRow() {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             const n = (data.activities || []).length + 1;
             data.activities.push({ text: `${toKhmerDigits(n)}. សកម្មភាពថ្មី...`, months: Array(10).fill(false) });
+            data.lastEditedAt = new Date().toISOString();
             renderCmcView();
             saveLocalCache();
             triggerAutoSync();
         }
         function deleteCmcActivityRow(rIdx) {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             data.activities.splice(rIdx, 1);
+            data.lastEditedAt = new Date().toISOString();
             renderCmcView();
             saveLocalCache();
             triggerAutoSync();
@@ -8649,6 +8955,7 @@ function doGet(e) {
 
         // CMC Member Modal
         function openCmcMemberModal(idx) {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             const m = data.members[idx]; if (!m) return;
             document.getElementById('editCmcIndex').value = String(idx);
@@ -8689,6 +8996,7 @@ function doGet(e) {
         function clearCmcModalPhoto() { currentCmcPhoto = ''; updateCmcPhotoUI(); }
         function saveCmcMember(e) {
             e.preventDefault();
+            if (!requireCmcClassEdit()) { closeCmcMemberModal(); return; }
             const data = getActiveCmcData();
             const idx = parseInt(document.getElementById('editCmcIndex').value, 10);
             if (idx < 0 || idx >= data.members.length) return;
@@ -8702,6 +9010,7 @@ function doGet(e) {
                 duty: document.getElementById('cmcDutyInput').value.trim(),
                 photo: currentCmcPhoto
             };
+            data.lastEditedAt = new Date().toISOString();
             closeCmcMemberModal();
             syncCmcAdminDocsFromMembers(true);
             renderCmcView();
@@ -8829,12 +9138,15 @@ function doGet(e) {
             `).join('');
         }
         function updateCmcCandidate(idx, field, val) {
+            if (!requireCmcClassEdit()) { renderCmcCandidatesEditor(); return; }
             const data = getActiveCmcData();
             if (!data.candidates[idx]) return;
             data.candidates[idx][field] = val.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache(); triggerAutoSync();
         }
         function syncCmcCandidatesFromMembers() {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             data.candidates = data.members.map((m, i) => ({
                 name: m.name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`,
@@ -8842,6 +9154,7 @@ function doGet(e) {
                 votes: (data.candidates[i] && data.candidates[i].votes) || 0,
                 photo: m.photo || ''
             }));
+            data.lastEditedAt = new Date().toISOString();
             renderCmcCandidatesEditor(); renderCmcBallot(); saveLocalCache();
             showToast('បានទាញឈ្មោះបេក្ខភាពពីរចនាសម្ព័ន្ធបច្ចុប្បន្ន!', 'success');
             triggerAutoSync();
@@ -8882,6 +9195,7 @@ function doGet(e) {
             triggerAutoSync();
         }
         function resetCmcVotes() {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             data.candidates.forEach(c => { c.votes = 0; });
             renderCmcBallot(); renderCmcCandidatesEditor(); saveLocalCache();
@@ -8904,6 +9218,7 @@ function doGet(e) {
             } catch (e) { showToast('មិនអាចទាញលទ្ធផលពី Google Sheet បានទេ!', 'error'); }
         }
         function applyCmcWinnersToStructure() {
+            if (!requireCmcClassEdit()) return;
             const data = getActiveCmcData();
             const sorted = [...data.candidates].sort((a, b) => (+b.votes || 0) - (+a.votes || 0));
             data.members = data.members.map((m, i) => ({
@@ -8911,6 +9226,7 @@ function doGet(e) {
                 name: sorted[i] ? sorted[i].name : m.name,
                 photo: (sorted[i] && sorted[i].photo) ? sorted[i].photo : m.photo
             }));
+            data.lastEditedAt = new Date().toISOString();
             syncCmcAdminDocsFromMembers(true);
             renderCmcView(); closeCmcVoteModal(); saveLocalCache();
             showToast(`បានដាក់អ្នកជាប់ឆ្នោតចូលរចនាសម្ព័ន្ធ ${activeCmcClass} ស្វ័យប្រវត្តិ!`, 'success');
@@ -8984,13 +9300,20 @@ function doGet(e) {
             };
         }
 
-        // ==================== CCC CLASS PASSCODE, ADMIN PERMISSION & SHEET STATUS ====================
-        function getSortedCccClassNames() {
-            return Object.keys(cccClasses || {}).sort((a, b) => {
+        // ==================== CCC & CMC CLASS PASSCODE, ADMIN PERMISSION & SHEET STATUS ====================
+        let activeClassPassScope = 'ccc';
+        let activeClassStatusScope = 'ccc';
+
+        function getSortedClassNames(classMap) {
+            return Object.keys(classMap || {}).sort((a, b) => {
                 const ka = getTeacherGradeSortKey({ className: a, status: 'បំរើការងារ' });
                 const kb = getTeacherGradeSortKey({ className: b, status: 'បំរើការងារ' });
                 return (ka - kb) || a.localeCompare(b);
             });
+        }
+
+        function getSortedCccClassNames() {
+            return getSortedClassNames(cccClasses);
         }
 
         function getDefaultClassPasscode(clsName) {
@@ -9170,18 +9493,24 @@ function doGet(e) {
             }
         }
 
-        function openCccClassPassModal() {
+        function openClassPassModal(scope = 'ccc') {
+            activeClassPassScope = scope === 'cmc' ? 'cmc' : 'ccc';
+            const clsName = activeClassPassScope === 'cmc' ? activeCmcClass : activeCccClass;
             const lbl = document.getElementById('cccPassModalClassLabel');
             const txt = document.getElementById('cccPassModalClassText');
             const inp = document.getElementById('cccClassPassInput');
-            if (lbl) lbl.textContent = activeCccClass || '';
-            if (txt) txt.textContent = activeCccClass || '';
+            if (lbl) lbl.textContent = clsName || '';
+            if (txt) txt.textContent = clsName || '';
             if (inp) {
                 inp.value = '';
                 inp.type = 'password';
             }
             document.getElementById('cccClassPassModal').classList.remove('hidden');
             if (inp) setTimeout(() => inp.focus(), 80);
+        }
+
+        function openCccClassPassModal() {
+            openClassPassModal('ccc');
         }
 
         function closeCccClassPassModal() {
@@ -9204,27 +9533,32 @@ function doGet(e) {
                 try { localStorage.setItem('talo_sheet_admin_unlocked', '1'); } catch (e) {}
                 closeCccClassPassModal();
                 renderSheetModalState();
-                renderCccView();
+                if (typeof renderCccView === 'function') renderCccView();
+                if (typeof renderCmcView === 'function') renderCmcView();
                 showToast('បានចូល Admin ដោយជោគជ័យ! អាចគ្រប់គ្រងបានគ្រប់ថ្នាក់ទាំងអស់។', 'success');
                 return;
             }
 
-            // Otherwise check this specific class passcode
-            const clsData = getActiveCccData();
+            // Otherwise check this specific class passcode (shared 4-digit PIN across CMC & CCC)
+            const targetCls = activeClassPassScope === 'cmc' ? activeCmcClass : activeCccClass;
+            const clsData = activeClassPassScope === 'cmc'
+                ? ((cmcClasses && cmcClasses[targetCls]) || (cccClasses && cccClasses[targetCls]))
+                : ((cccClasses && cccClasses[targetCls]) || (cmcClasses && cmcClasses[targetCls]));
             const expectedClsHash = (clsData && clsData.passcodeHash && String(clsData.passcodeHash).length === 64)
                 ? String(clsData.passcodeHash)
-                : hashCccClassPasscode(activeCccClass, getDefaultClassPasscode(activeCccClass));
+                : hashCccClassPasscode(targetCls, getDefaultClassPasscode(targetCls));
 
-            if (hashCccClassPasscode(activeCccClass, raw) !== expectedClsHash) {
-                showToast(`លេខកូដសម្ងាត់សម្រាប់ "${activeCccClass}" មិនត្រឹមត្រូវទេ!`, 'error');
+            if (hashCccClassPasscode(targetCls, raw) !== expectedClsHash) {
+                showToast(`លេខកូដសម្ងាត់សម្រាប់ "${targetCls}" មិនត្រឹមត្រូវទេ!`, 'error');
                 return;
             }
 
-            unlockedCccClasses[activeCccClass] = true;
+            unlockedCccClasses[targetCls] = true;
             try { localStorage.setItem('talo_ccc_unlocked_classes', JSON.stringify(unlockedCccClasses)); } catch (e) {}
             closeCccClassPassModal();
-            renderCccView();
-            showToast(`បានដោះសោ "${activeCccClass}" ជោគជ័យ! ឥឡូវអ្នកអាចកែប្រែ និងរក្សាទុកចូល Sheet បាន។`, 'success');
+            if (typeof renderCccView === 'function') renderCccView();
+            if (typeof renderCmcView === 'function') renderCmcView();
+            showToast(`បានដោះសោ "${targetCls}" ជោគជ័យ! ឥឡូវអ្នកអាចកែប្រែ និងរក្សាទុកចូល Sheet បាន។`, 'success');
         }
 
         function lockActiveCccClass() {
@@ -9239,7 +9573,7 @@ function doGet(e) {
         function openCccPasscodesModal() {
             if (!requireCccAdminForAction('មានតែ Admin ប៉ុណ្ណោះដែលអាចគ្រប់គ្រងលេខកូដថ្នាក់បាន!')) return;
             const listEl = document.getElementById('cccPasscodesList');
-            const keys = getSortedCccClassNames();
+            const keys = getSortedClassNames({ ...(cccClasses || {}), ...(cmcClasses || {}) });
             if (listEl) {
                 listEl.innerHTML = keys.map((cls, idx) => {
                     const pin = getAdminClassPasscode(cls);
@@ -9301,6 +9635,9 @@ function doGet(e) {
                 if (cccClasses[cls]) {
                     cccClasses[cls].passcodeHash = hashCccClassPasscode(cls, pin);
                 }
+                if (cmcClasses[cls]) {
+                    cmcClasses[cls].passcodeHash = hashCccClassPasscode(cls, pin);
+                }
             });
             if (invalid) {
                 showToast('លេខកូដថ្នាក់នីមួយៗត្រូវមានយ៉ាងតិច ៣ តួ!', 'error');
@@ -9314,6 +9651,12 @@ function doGet(e) {
         }
 
         function renderCccCompletionStatusModal() {
+            activeClassStatusScope = 'ccc';
+            const titleEl = document.getElementById('cccStatusModalTitle');
+            if (titleEl) {
+                const sp = titleEl.querySelector('span');
+                if (sp) sp.textContent = 'ស្ថានភាពបំពេញទិន្នន័យក្រុមប្រឹក្សាកុមារចូល Google Sheet';
+            }
             const keys = getSortedCccClassNames();
             let savedSheetCount = 0;
             let filledOnlyCount = 0;
@@ -9381,19 +9724,54 @@ function doGet(e) {
             document.getElementById('cccStatusModal').classList.add('hidden');
         }
 
-        function showCccSheetSavedPopup(clsName, clsData) {
+        function renderActiveCompletionStatusModal() {
+            if (activeClassStatusScope === 'cmc') {
+                renderCmcCompletionStatusModal();
+            } else {
+                renderCccCompletionStatusModal();
+            }
+        }
+
+        function openActiveCompletionStatusModal() {
+            if (activeClassStatusScope === 'cmc') {
+                openCmcCompletionStatusModal();
+            } else {
+                openCccCompletionStatusModal();
+            }
+        }
+
+        function showClassSheetSavedPopup(scope, clsName, clsData) {
+            activeClassStatusScope = scope === 'cmc' ? 'cmc' : 'ccc';
             const dEl = document.getElementById('cccSavedPopupDetails');
             const sEl = document.getElementById('cccSavedPopupStats');
-            const pres = (clsData && clsData.members && clsData.members[0] && clsData.members[0].name) ? clsData.members[0].name : 'មិនទាន់បំពេញ';
-            const branchCount = (clsData && clsData.branches || []).reduce((acc, br) => acc + ((br.members || []).filter(m => m && m.name && m.name.trim()).length), 0);
-            const stuCount = (clsData && Array.isArray(clsData.students)) ? clsData.students.length : 0;
-            if (dEl) {
-                dEl.innerHTML = `ទិន្នន័យក្រុមប្រឹក្សាកុមាររបស់ <strong>${escapeHtml(clsName)}</strong> ត្រូវបានបញ្ជូន និងរក្សាទុកចូល Google Sheet រួចរាល់! គ្រូៗ និង Admin អាចមើលឃើញស្ថានភាពនេះនៅលើលីង App ភ្លាមៗ។`;
-            }
-            if (sEl) {
-                sEl.textContent = `ប្រធាន៖ ${pres} • សមាជិក ៨ អនុសាខា៖ ${toKhmerDigits(branchCount)} នាក់ • បញ្ជីសិស្ស Excel៖ ${toKhmerDigits(stuCount)} នាក់ • ម៉ោង៖ ${formatSavedTimestamp(clsData.lastSheetSavedAt)}`;
+            if (activeClassStatusScope === 'cmc') {
+                const presObj = (clsData && clsData.members || []).find(m => m && m.role === 'ប្រធាន គ.គ.ថ');
+                const teacherObj = (clsData && clsData.members || []).find(m => m && m.role === 'គ្រូបន្ទុកថ្នាក់');
+                const pres = (presObj && presObj.name) ? presObj.name : 'មិនទាន់បំពេញ';
+                const teacher = (teacherObj && teacherObj.name) ? teacherObj.name : 'មិនទាន់បំពេញ';
+                const filledCount = (clsData && clsData.members || []).filter(m => m && m.name && m.name.trim()).length;
+                if (dEl) {
+                    dEl.innerHTML = `ទិន្នន័យ គ.គ.ថ របស់ <strong>${escapeHtml(clsName)}</strong> ត្រូវបានបញ្ជូន និងរក្សាទុកចូល Google Sheet រួចរាល់! គ្រូៗ និង Admin អាចមើលឃើញស្ថានភាពនេះនៅលើលីង App ភ្លាមៗ។`;
+                }
+                if (sEl) {
+                    sEl.textContent = `ប្រធាន គ.គ.ថ៖ ${pres} • គ្រូបន្ទុកថ្នាក់៖ ${teacher} • សមាជិក៖ ${toKhmerDigits(filledCount)} រូប • ម៉ោង៖ ${formatSavedTimestamp(clsData.lastSheetSavedAt)}`;
+                }
+            } else {
+                const pres = (clsData && clsData.members && clsData.members[0] && clsData.members[0].name) ? clsData.members[0].name : 'មិនទាន់បំពេញ';
+                const branchCount = (clsData && clsData.branches || []).reduce((acc, br) => acc + ((br.members || []).filter(m => m && m.name && m.name.trim()).length), 0);
+                const stuCount = (clsData && Array.isArray(clsData.students)) ? clsData.students.length : 0;
+                if (dEl) {
+                    dEl.innerHTML = `ទិន្នន័យក្រុមប្រឹក្សាកុមាររបស់ <strong>${escapeHtml(clsName)}</strong> ត្រូវបានបញ្ជូន និងរក្សាទុកចូល Google Sheet រួចរាល់! គ្រូៗ និង Admin អាចមើលឃើញស្ថានភាពនេះនៅលើលីង App ភ្លាមៗ។`;
+                }
+                if (sEl) {
+                    sEl.textContent = `ប្រធាន៖ ${pres} • សមាជិក ៨ អនុសាខា៖ ${toKhmerDigits(branchCount)} នាក់ • បញ្ជីសិស្ស Excel៖ ${toKhmerDigits(stuCount)} នាក់ • ម៉ោង៖ ${formatSavedTimestamp(clsData.lastSheetSavedAt)}`;
+                }
             }
             document.getElementById('cccSheetSavedModal').classList.remove('hidden');
+        }
+
+        function showCccSheetSavedPopup(clsName, clsData) {
+            showClassSheetSavedPopup('ccc', clsName, clsData);
         }
 
         function closeCccSheetSavedPopup() {
@@ -11277,6 +11655,7 @@ function doGet(e) {
             if (inp) inp.value = '';
             renderSheetModalState();
             if (typeof renderCccView === 'function') renderCccView();
+            if (typeof renderCmcView === 'function') renderCmcView();
             showToast('បានចូល Admin ដោយជោគជ័យ!', 'success');
         }
 
@@ -11285,6 +11664,7 @@ function doGet(e) {
             try { localStorage.removeItem('talo_sheet_admin_unlocked'); } catch (e) {}
             renderSheetModalState();
             if (typeof renderCccView === 'function') renderCccView();
+            if (typeof renderCmcView === 'function') renderCmcView();
             showToast('បានចាក់សោ Admin វិញរួចរាល់!', 'info');
         }
 
@@ -11389,6 +11769,9 @@ function doGet(e) {
             } else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) {
                 clearTimeout(autoSyncTimer);
                 autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true), 1500);
+            } else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
+                clearTimeout(autoSyncTimer);
+                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true), 1500);
             }
         }
         async function syncToGoogleSheet(manual = false) {
