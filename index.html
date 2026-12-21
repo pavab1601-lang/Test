@@ -3942,17 +3942,56 @@ function writeSheetBatch(ss, sheetName, rows2D, forceTextFormat) {
   range.setValues(rows2D);
 }
 
-function upsertAcademicYearRow(ss, yrKey, yearPayloadObj) {
+function upsertAcademicYearRow(ss, yrKey, yearPayloadObj, preserveServerClasses) {
   if (!yrKey || !yearPayloadObj) return;
   var yrSheet = ss.getSheetByName("AcademicYears") || ss.insertSheet("AcademicYears");
+  var lastRow = yrSheet.getLastRow();
+  var payloadToSave = yearPayloadObj;
+  var existingRowIdx = -1;
+
+  if (lastRow &gt; 1) {
+    var totalCols = Math.max(1, yrSheet.getLastColumn());
+    var yearCol = yrSheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    for (var r = 0; r &lt; yearCol.length; r++) {
+      if (String(yearCol[r][0]) === String(yrKey)) {
+        existingRowIdx = r + 2;
+        if (preserveServerClasses) {
+          var rowValsExisting = yrSheet.getRange(existingRowIdx, 1, 1, totalCols).getValues()[0];
+          var combinedEx = "";
+          for (var cEx = 1; cEx &lt; rowValsExisting.length; cEx++) {
+            if (rowValsExisting[cEx]) combinedEx += String(rowValsExisting[cEx]);
+          }
+          if (combinedEx) {
+            try {
+              var srvYr = JSON.parse(combinedEx);
+              payloadToSave = JSON.parse(JSON.stringify(yearPayloadObj));
+              ["cmcClasses", "cccClasses"].forEach(function(mapKey) {
+                var srvMap = (srvYr &amp;&amp; srvYr[mapKey] &amp;&amp; typeof srvYr[mapKey] === "object") ? srvYr[mapKey] : {};
+                var incMap = (payloadToSave[mapKey] &amp;&amp; typeof payloadToSave[mapKey] === "object") ? payloadToSave[mapKey] : {};
+                Object.keys(srvMap).forEach(function(cls) {
+                  var sObj = srvMap[cls];
+                  var iObj = incMap[cls];
+                  var sTs = sObj ? (Date.parse(sObj.lastSheetSavedAt || sObj.lastEditedAt || 0) || 0) : 0;
+                  var iTs = iObj ? (Date.parse(iObj.lastSheetSavedAt || iObj.lastEditedAt || 0) || 0) : 0;
+                  if (!iObj || sTs &gt;= iTs) incMap[cls] = sObj;
+                });
+                payloadToSave[mapKey] = incMap;
+              });
+            } catch (ex) {}
+          }
+        }
+        break;
+      }
+    }
+  }
+
   var chunkSize = 45000;
-  var jsonStr = JSON.stringify(yearPayloadObj);
+  var jsonStr = JSON.stringify(payloadToSave);
   var needed = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
   var rowVals = [String(yrKey)];
   for (var c = 0; c &lt; needed; c++) {
     rowVals.push(jsonStr.slice(c * chunkSize, (c + 1) * chunkSize));
   }
-  var lastRow = yrSheet.getLastRow();
   var lastCol = Math.max(yrSheet.getLastColumn(), 5, needed + 1);
   if (lastRow === 0) {
     var hdr = ["AcademicYear"];
@@ -3968,16 +4007,85 @@ function upsertAcademicYearRow(ss, yrKey, yearPayloadObj) {
     if (addHdr.length) yrSheet.getRange(1, curCols + 1, 1, addHdr.length).setValues([addHdr]);
   }
   while (rowVals.length &lt; lastCol) rowVals.push("");
+  if (existingRowIdx &gt; 1) {
+    yrSheet.getRange(existingRowIdx, 1, 1, lastCol).setValues([rowVals]);
+    return;
+  }
+  yrSheet.getRange(lastRow + 1, 1, 1, lastCol).setValues([rowVals]);
+}
+
+function upsertSingleClassRow(ss, sheetName, clsName, classData) {
+  var sh = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  var chunkSize = 45000;
+  var jsonStr = JSON.stringify(classData);
+  var needed = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
+  var rowVals = [String(clsName)];
+  for (var c = 0; c &lt; needed; c++) rowVals.push(jsonStr.slice(c * chunkSize, (c + 1) * chunkSize));
+  var lastRow = sh.getLastRow();
+  var lastCol = Math.max(sh.getLastColumn(), 2, needed + 1);
+  if (lastRow === 0) {
+    var hdr = ["ClassName", "JSONData"];
+    for (var h = 2; h &lt;= lastCol - 1; h++) hdr.push("JSONChunk" + h);
+    while (rowVals.length &lt; lastCol) rowVals.push("");
+    sh.getRange(1, 1, 2, lastCol).setValues([hdr, rowVals]);
+    return;
+  }
+  if (lastCol &gt; sh.getLastColumn()) {
+    var curCols = sh.getLastColumn();
+    var addHdr = [];
+    for (var k = curCols; k &lt; lastCol; k++) addHdr.push("JSONChunk" + k);
+    if (addHdr.length) sh.getRange(1, curCols + 1, 1, addHdr.length).setValues([addHdr]);
+  }
+  while (rowVals.length &lt; lastCol) rowVals.push("");
   if (lastRow &gt; 1) {
-    var yearCol = yrSheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
-    for (var r = 0; r &lt; yearCol.length; r++) {
-      if (String(yearCol[r][0]) === String(yrKey)) {
-        yrSheet.getRange(r + 2, 1, 1, lastCol).setValues([rowVals]);
+    var clsCol = sh.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    for (var r = 0; r &lt; clsCol.length; r++) {
+      if (String(clsCol[r][0]) === String(clsName)) {
+        sh.getRange(r + 2, 1, 1, lastCol).setValues([rowVals]);
         return;
       }
     }
   }
-  yrSheet.getRange(lastRow + 1, 1, 1, lastCol).setValues([rowVals]);
+  sh.getRange(lastRow + 1, 1, 1, lastCol).setValues([rowVals]);
+}
+
+function writeClassMapBatch(ss, sheetName, classMap) {
+  var chunkSize = 45000;
+  var maxChunks = 1;
+  var keys = Object.keys(classMap || {});
+  var rowsToWrite = keys.map(function(cls) {
+    var jsonStr = JSON.stringify(classMap[cls]);
+    var needed = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
+    if (needed &gt; maxChunks) maxChunks = needed;
+    var row = [cls];
+    for (var c = 0; c &lt; needed; c++) row.push(jsonStr.slice(c * chunkSize, (c + 1) * chunkSize));
+    return row;
+  });
+  var hdr = ["ClassName", "JSONData"];
+  for (var h = 2; h &lt;= maxChunks; h++) hdr.push("JSONChunk" + h);
+  var batch = [hdr];
+  rowsToWrite.forEach(function(r) {
+    while (r.length &lt; maxChunks + 1) r.push("");
+    batch.push(r);
+  });
+  writeSheetBatch(ss, sheetName, batch, false);
+}
+
+function readClassMapFromSheet(ss, sheetName) {
+  var out = {};
+  var sh = ss.getSheetByName(sheetName);
+  if (!sh || sh.getLastRow() &lt; 2 || sh.getLastColumn() &lt; 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function(r) {
+    var cls = String(r[0] || "");
+    var combined = "";
+    for (var c = 1; c &lt; r.length; c++) {
+      if (r[c]) combined += String(r[c]);
+    }
+    if (cls &amp;&amp; combined) {
+      try { out[cls] = JSON.parse(combined); } catch (ex) {}
+    }
+  });
+  return out;
 }
 
 function updateClassInsideAcademicYears(ss, yrKey, fieldKey, clsName, classData) {
@@ -4037,27 +4145,11 @@ function doPost(e) {
         var clsName = String(payload.targetClass);
         var isCmc = payload.action === "saveCmcClass";
         var sheetTitle = isCmc ? "CMC_Classes" : "CCC_Classes";
-        var targetSheet = ss.getSheetByName(sheetTitle) || ss.insertSheet(sheetTitle);
-        if (targetSheet.getLastRow() === 0) targetSheet.getRange(1, 1, 1, 2).setValues([["ClassName", "JSONData"]]);
-        var updatedRow = false;
-        var clsJson = JSON.stringify(payload.classData);
-        if (targetSheet.getLastRow() &gt; 1) {
-          var rows = targetSheet.getRange(2, 1, targetSheet.getLastRow() - 1, 1).getDisplayValues();
-          for (var r = 0; r &lt; rows.length; r++) {
-            if (String(rows[r][0]) === clsName) {
-              targetSheet.getRange(r + 2, 2).setValue(clsJson);
-              updatedRow = true;
-              break;
-            }
-          }
-        }
-        if (!updatedRow) {
-          targetSheet.getRange(targetSheet.getLastRow() + 1, 1, 1, 2).setValues([[clsName, clsJson]]);
-        }
+        upsertSingleClassRow(ss, sheetTitle, clsName, payload.classData);
         if (payload.academicYear) {
           updateClassInsideAcademicYears(ss, String(payload.academicYear), isCmc ? "cmcClasses" : "cccClasses", clsName, payload.classData);
         }
-        return jsonOut({ status: "success", action: payload.action, targetClass: clsName, savedAt: new Date().toISOString() });
+        return jsonOut({ status: "success", apiVersion: 2, action: payload.action, targetClass: clsName, savedAt: new Date().toISOString() });
       } finally {
         lock.releaseLock();
       }
@@ -4069,8 +4161,8 @@ function doPost(e) {
       return jsonOut({ status: "error", code: "LOCK_BUSY", message: "ប្រព័ន្ធកំពុងរវល់ សូមព្យាយាមម្ដងទៀត!" });
     }
     try {
-      // 2.1 StaffList (preserve exact DOB text and leading zeros on Phone/Code with '@')
-      if (payload.staff) {
+      // 2.1 StaffList (preserve exact DOB text and leading zeros on Phone/Code with '@'; never wipe on empty/unknown payload)
+      if (Array.isArray(payload.staff) &amp;&amp; (payload.staff.length &gt; 0 || payload.allowEmptyStaff === true)) {
         var staffRows = [["ID","Code","Name","Gender","DOB","Type","Role","Tier","ClassName","Students","Status","Degree","Phone","Notes","Photo","Shift2Class","Shift2Students","Shift1Female","Shift1Duration","Shift2Female","Shift2Duration"]];
         payload.staff.forEach(function(s) {
           staffRows.push([
@@ -4123,19 +4215,15 @@ function doPost(e) {
 
       // 2.6 CMC (គ.គ.ថ)
       if (payload.cmcClasses) {
-        var cmcRows = [["ClassName", "JSONData"]];
-        Object.keys(payload.cmcClasses).forEach(function(cls) { cmcRows.push([cls, JSON.stringify(payload.cmcClasses[cls])]); });
-        writeSheetBatch(ss, "CMC_Classes", cmcRows, false);
+        writeClassMapBatch(ss, "CMC_Classes", payload.cmcClasses);
       }
 
       // 2.7 CCC (ក្រុមប្រឹក្សាកុមារ)
       if (payload.cccClasses) {
-        var cccRows = [["ClassName", "JSONData"]];
-        Object.keys(payload.cccClasses).forEach(function(cls) { cccRows.push([cls, JSON.stringify(payload.cccClasses[cls])]); });
-        writeSheetBatch(ss, "CCC_Classes", cccRows, false);
+        writeClassMapBatch(ss, "CCC_Classes", payload.cccClasses);
       }
 
-      // 2.8 AcademicYears (Full archive or single active year upsert)
+      // 2.8 AcademicYears (Full archive or single active year upsert preserving concurrent teacher class saves)
       if (payload.academicYearsData) {
         var chunkSize = 45000;
         var maxChunks = 4;
@@ -4157,10 +4245,10 @@ function doPost(e) {
         });
         writeSheetBatch(ss, "AcademicYears", yrBatch, false);
       } else if (payload.activeYearKey &amp;&amp; payload.activeYearSnapshot) {
-        upsertAcademicYearRow(ss, payload.activeYearKey, payload.activeYearSnapshot);
+        upsertAcademicYearRow(ss, payload.activeYearKey, payload.activeYearSnapshot, !(payload.cmcClasses || payload.cccClasses));
       }
 
-      return jsonOut({ status: "success", partial: !!payload.partialSync, savedAt: new Date().toISOString() });
+      return jsonOut({ status: "success", apiVersion: 2, partial: !!payload.partialSync, savedAt: new Date().toISOString() });
     } finally {
       adminLock.releaseLock();
     }
@@ -4437,20 +4525,8 @@ function doGet(e) {
       return { name: String(r[1]), info: String(r[2]), votes: Number(r[3])||0, photo: String(r[4]) };
     });
   }
-  var cmcClasses = {};
-  var cmcSheet = ss.getSheetByName("CMC_Classes");
-  if (cmcSheet &amp;&amp; cmcSheet.getLastRow() &gt; 1) {
-    cmcSheet.getRange(2, 1, cmcSheet.getLastRow() - 1, 2).getValues().forEach(function(r) {
-      try { cmcClasses[String(r[0])] = JSON.parse(r[1]); } catch (ex) {}
-    });
-  }
-  var cccClasses = {};
-  var cccSheet = ss.getSheetByName("CCC_Classes");
-  if (cccSheet &amp;&amp; cccSheet.getLastRow() &gt; 1) {
-    cccSheet.getRange(2, 1, cccSheet.getLastRow() - 1, 2).getValues().forEach(function(r) {
-      try { cccClasses[String(r[0])] = JSON.parse(r[1]); } catch (ex) {}
-    });
-  }
+  var cmcClasses = readClassMapFromSheet(ss, "CMC_Classes");
+  var cccClasses = readClassMapFromSheet(ss, "CCC_Classes");
   var academicYearsData = {};
   var yrSheet = ss.getSheetByName("AcademicYears");
   if (yrSheet &amp;&amp; yrSheet.getLastRow() &gt; 1 &amp;&amp; yrSheet.getLastColumn() &gt; 1) {
@@ -4466,7 +4542,20 @@ function doGet(e) {
       }
     });
   }
-  return jsonOut({ status: "success", staff: staff, config: config, stats: stats, healthCommittee: healthCommittee, smcCommittee: smcCommittee, smcCandidates: smcCandidates, cmcClasses: cmcClasses, cccClasses: cccClasses, activeAcademicYear: activeAcademicYear, academicYearsList: academicYearsList, academicYearsData: academicYearsData });
+  if (activeAcademicYear &amp;&amp; academicYearsData[activeAcademicYear]) {
+    var yrSnapSrv = academicYearsData[activeAcademicYear];
+    [["cmcClasses", cmcClasses], ["cccClasses", cccClasses]].forEach(function(pair) {
+      var key = pair[0], mapObj = pair[1];
+      yrSnapSrv[key] = yrSnapSrv[key] || {};
+      Object.keys(mapObj).forEach(function(cls) {
+        var rObj = mapObj[cls], aObj = yrSnapSrv[key][cls];
+        var rTs = rObj ? (Date.parse(rObj.lastSheetSavedAt || rObj.lastEditedAt || 0) || 0) : 0;
+        var aTs = aObj ? (Date.parse(aObj.lastSheetSavedAt || aObj.lastEditedAt || 0) || 0) : 0;
+        if (!aObj || rTs &gt;= aTs) yrSnapSrv[key][cls] = rObj;
+      });
+    });
+  }
+  return jsonOut({ status: "success", apiVersion: 2, staff: staff, config: config, stats: stats, healthCommittee: healthCommittee, smcCommittee: smcCommittee, smcCandidates: smcCandidates, cmcClasses: cmcClasses, cccClasses: cccClasses, activeAcademicYear: activeAcademicYear, academicYearsList: academicYearsList, academicYearsData: academicYearsData });
 }</textarea>
                     </div>
                 </div>
@@ -5754,8 +5843,52 @@ function doGet(e) {
         let unlockedCccClasses = {};
         let localOcrApiKey = '';
         let autoSyncTimer = null;
+        let sheetApiVersion = 1;
         const dirtySections = new Set();
         const driveImageDataCache = {};
+        const PENDING_CLASS_SAVES_KEY = 'talo_pending_class_saves_v1';
+
+        function getPendingClassSaves() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(PENDING_CLASS_SAVES_KEY) || '{}');
+                return {
+                    cmc: (raw && raw.cmc && typeof raw.cmc === 'object') ? raw.cmc : {},
+                    ccc: (raw && raw.ccc && typeof raw.ccc === 'object') ? raw.ccc : {}
+                };
+            } catch (e) {
+                return { cmc: {}, ccc: {} };
+            }
+        }
+
+        function markClassPendingSave(scope, clsName) {
+            if (!scope || !clsName) return;
+            try {
+                const cur = getPendingClassSaves();
+                if (!cur[scope]) cur[scope] = {};
+                cur[scope][clsName] = new Date().toISOString();
+                localStorage.setItem(PENDING_CLASS_SAVES_KEY, JSON.stringify(cur));
+            } catch (e) {}
+        }
+
+        function clearClassPendingSave(scope, clsName) {
+            if (!scope || !clsName) return;
+            try {
+                const cur = getPendingClassSaves();
+                if (cur[scope] && cur[scope][clsName]) {
+                    delete cur[scope][clsName];
+                    localStorage.setItem(PENDING_CLASS_SAVES_KEY, JSON.stringify(cur));
+                }
+            } catch (e) {}
+        }
+
+        function blurActiveEditable() {
+            try {
+                const el = document.activeElement;
+                if (el && el.classList && el.classList.contains('cmc-editable') && typeof el.blur === 'function') {
+                    el.blur();
+                }
+            } catch (e) {}
+        }
 
         function markDirty(sectionOrList) {
             if (!sectionOrList) return;
@@ -5769,7 +5902,11 @@ function doGet(e) {
             if (tab === 'health') return ['healthCommittee'];
             if (tab === 'smc') return ['smcCommittee', 'smcCandidates'];
             if (tab === 'cmc') return ['cmcClasses'];
-            if (tab === 'ccc') return ['cccClasses', 'config'];
+            if (tab === 'ccc') {
+                return (typeof activeCccSubView === 'string' && activeCccSubView === 'schoolLevel')
+                    ? ['config', 'activeYearMeta']
+                    : ['cccClasses'];
+            }
             return ['staff', 'config'];
         }
 
@@ -5808,6 +5945,27 @@ function doGet(e) {
             else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) saveCmcClassToGoogleSheet(false);
             else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) saveCccClassToGoogleSheet(false);
         }
+
+        function flushPendingClassSaves(useKeepalive = false) {
+            if (!googleSheetUrl) return;
+            blurActiveEditable();
+            clearTimeout(autoSyncTimer);
+            const pending = getPendingClassSaves();
+            const cmcKeys = Object.keys(pending.cmc || {}).filter(k => cmcClasses[k] && canEditCmcClass(k));
+            const cccKeys = Object.keys(pending.ccc || {}).filter(k => cccClasses[k] && canEditCccClass(k));
+            cmcKeys.forEach(cls => { saveCmcClassToGoogleSheet(true, cls, useKeepalive); });
+            cccKeys.forEach(cls => { saveCccClassToGoogleSheet(true, cls, useKeepalive); });
+            if (isSheetAdminUnlocked() && dirtySections.size > 0 && !useKeepalive) {
+                syncToGoogleSheet(false, false);
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flushPendingClassSaves(true);
+        });
+        window.addEventListener('pagehide', () => {
+            flushPendingClassSaves(true);
+        });
 
         function sha256Hex(ascii) {
             const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
@@ -6264,7 +6422,7 @@ function doGet(e) {
                 renderYearSearchList();
             }
             if (googleSheetUrl) {
-                markDirty(['config', 'academicYearsData']);
+                markDirty(['config', 'activeYearMeta']);
                 syncToGoogleSheet(true);
             } else {
                 showToast(`បានរក្សាទុកទិន្នន័យឆ្នាំសិក្សា ${activeAcademicYear} ក្នុងម៉ាស៊ីនជោគជ័យ!`, 'success');
@@ -8826,15 +8984,20 @@ function doGet(e) {
             document.getElementById('cccStatusModal').classList.remove('hidden');
         }
 
-        async function saveCmcClassToGoogleSheet(silent = false) {
-            if (!requireCmcClassEdit()) return;
+        async function saveCmcClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
+            blurActiveEditable();
+            const targetClass = targetClassOverride || activeCmcClass;
+            if (!targetClass) return;
+            if (!targetClassOverride && !requireCmcClassEdit()) return;
+            if (targetClassOverride && !canEditCmcClass(targetClass)) return;
             if (!googleSheetUrl) {
                 if (!silent) openSheetModal();
                 return;
             }
-            const targetClass = activeCmcClass;
-            const localCls = getActiveCmcData();
-            localCls.lastSheetSavedAt = new Date().toISOString();
+            const localCls = cmcClasses[targetClass] || getActiveCmcData();
+            const nowIso = new Date().toISOString();
+            localCls.lastEditedAt = nowIso;
+            localCls.lastSheetSavedAt = nowIso;
             snapshotCurrentYear();
             saveLocalCache();
             renderCmcAccessUI();
@@ -8843,27 +9006,31 @@ function doGet(e) {
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ គ.គ.ថ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
                 const classSnapshot = JSON.parse(JSON.stringify(localCls));
-                const fastPayload = {
+                const bodyStr = JSON.stringify({
                     action: 'saveCmcClass',
                     targetClass,
                     classData: classSnapshot,
                     academicYear: activeAcademicYear
-                };
+                });
 
                 const res = await fetch(googleSheetUrl, {
                     method: 'POST',
+                    keepalive: !!(useKeepalive && bodyStr.length <= 60000),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(fastPayload)
+                    body: bodyStr
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const resJson = await res.json();
                 if (!resJson || resJson.status !== 'success') {
                     throw new Error((resJson && resJson.message) || 'Sheet save failed');
                 }
+                if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
+                clearClassPendingSave('cmc', targetClass);
                 dirtySections.delete('cmcClasses');
                 setSyncStatusUI('saved');
                 if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
             } catch (err) {
+                markClassPendingSave('cmc', targetClass);
                 markDirty('cmcClasses');
                 setSyncStatusUI('error');
                 if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកបណ្ដោះអាសន្នក្នុងឧបករណ៍។', 'error');
@@ -9957,15 +10124,20 @@ function doGet(e) {
             document.getElementById('cccSheetSavedModal').classList.add('hidden');
         }
 
-        async function saveCccClassToGoogleSheet(silent = false) {
-            if (!requireCccClassEdit()) return;
+        async function saveCccClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
+            blurActiveEditable();
+            const targetClass = targetClassOverride || activeCccClass;
+            if (!targetClass) return;
+            if (!targetClassOverride && !requireCccClassEdit()) return;
+            if (targetClassOverride && !canEditCccClass(targetClass)) return;
             if (!googleSheetUrl) {
                 if (!silent) openSheetModal();
                 return;
             }
-            const targetClass = activeCccClass;
-            const localCls = getActiveCccData();
-            localCls.lastSheetSavedAt = new Date().toISOString();
+            const localCls = cccClasses[targetClass] || getActiveCccData();
+            const nowIso = new Date().toISOString();
+            localCls.lastEditedAt = nowIso;
+            localCls.lastSheetSavedAt = nowIso;
             snapshotCurrentYear();
             saveLocalCache();
             renderCccAccessUI();
@@ -9974,27 +10146,31 @@ function doGet(e) {
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
                 const classSnapshot = JSON.parse(JSON.stringify(localCls));
-                const fastPayload = {
+                const bodyStr = JSON.stringify({
                     action: 'saveCccClass',
                     targetClass,
                     classData: classSnapshot,
                     academicYear: activeAcademicYear
-                };
+                });
 
                 const res = await fetch(googleSheetUrl, {
                     method: 'POST',
+                    keepalive: !!(useKeepalive && bodyStr.length <= 60000),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(fastPayload)
+                    body: bodyStr
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const resJson = await res.json();
                 if (!resJson || resJson.status !== 'success') {
                     throw new Error((resJson && resJson.message) || 'Sheet save failed');
                 }
+                if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
+                clearClassPendingSave('ccc', targetClass);
                 dirtySections.delete('cccClasses');
                 setSyncStatusUI('saved');
                 if (!silent) showCccSheetSavedPopup(targetClass, localCls);
             } catch (err) {
+                markClassPendingSave('ccc', targetClass);
                 markDirty('cccClasses');
                 setSyncStatusUI('error');
                 if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកបណ្ដោះអាសន្នក្នុងឧបករណ៍។', 'error');
@@ -10105,21 +10281,23 @@ function doGet(e) {
                 else newCands.push({ name: newMembers[i].name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`, info: newMembers[i].role || 'សមាជិកក្រុមប្រឹក្សាកុមារ', votes: 0, photo: newMembers[i].photo || '' });
             }
             data.candidates = newCands;
+            data.lastEditedAt = new Date().toISOString();
 
             renderCccView();
             renderCccCandidatesEditor();
             renderCccBallot();
             saveLocalCache();
             showToast(`បានកំណត់បេក្ខភាពក្រុមប្រឹក្សាកុមារ ${activeCccClass} ជា ${toKhmerDigits(count)} រូប!`, 'info');
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function updateCccField(field, value) {
             if (!canEditActiveCccClass()) { renderCccView(); return; }
             const data = getActiveCccData();
             data[field] = value.trim();
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function switchCccSubView(view) {
@@ -10273,7 +10451,7 @@ function doGet(e) {
             renderCccStructHeaderMedia();
             renderCccSchoolLevelView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync(['config', 'activeYearMeta']);
         }
 
         function updateCccSchoolField(field, value) {
@@ -10281,7 +10459,7 @@ function doGet(e) {
             const sch = ensureCccSchoolLevelData();
             sch[field] = value.trim();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync(['config', 'activeYearMeta']);
         }
 
         function handleCccSchoolImageUpload(field, e) {
@@ -10298,7 +10476,7 @@ function doGet(e) {
                     if (field === 'emblemImage') { sch.showEmblem = true; }
                     renderCccStructHeaderMedia();
                     renderCccSchoolLevelView();
-                    triggerAutoSync('config');
+                    triggerAutoSync(['config', 'activeYearMeta']);
                 });
                 showToast(
                     field === 'mottoImage'
@@ -10318,7 +10496,7 @@ function doGet(e) {
             renderCccStructHeaderMedia();
             renderCccSchoolLevelView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync(['config', 'activeYearMeta']);
             showToast(
                 field === 'mottoImage'
                     ? 'បានត្រឡប់ទៅរូបបាវចនាដើមវិញ!'
@@ -10610,8 +10788,9 @@ function doGet(e) {
             const clean = val.replace(/^\.+$/, '').trim();
             if (data.members[idx]) data.members[idx].name = clean;
             if (idx === 0 && clean) data.sigRightName = clean;
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function updateCccBranchTitle(bIdx, val) {
@@ -10620,8 +10799,9 @@ function doGet(e) {
             const branches = ensureCccBranches(data);
             if (!branches[bIdx]) return;
             branches[bIdx].title = val.trim() || `អនុសាខាទី${toKhmerDigits(bIdx + 1)}`;
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function updateCccBranchMember(bIdx, rIdx, field, val) {
@@ -10631,8 +10811,9 @@ function doGet(e) {
             if (!branches[bIdx] || !branches[bIdx].members[rIdx]) return;
             const clean = val.replace(/^\.+$/, '').trim();
             branches[bIdx].members[rIdx][field] = clean;
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function addCccBranchRow(bIdx) {
@@ -10641,9 +10822,10 @@ function doGet(e) {
             const branches = ensureCccBranches(data);
             if (!branches[bIdx]) return;
             branches[bIdx].members.push({ role: 'សមាជិក', name: '' });
+            data.lastEditedAt = new Date().toISOString();
             renderCccBranchesView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function removeCccBranchRow(bIdx, rIdx) {
@@ -10655,9 +10837,10 @@ function doGet(e) {
                 return;
             }
             branches[bIdx].members.splice(rIdx, 1);
+            data.lastEditedAt = new Date().toISOString();
             renderCccBranchesView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         // ==================== AUTO-FILL MEMBERS INTO 8 SUB-BRANCHES ====================
@@ -10690,9 +10873,10 @@ function doGet(e) {
             const data = getActiveCccData();
             const minRows = parseInt(document.getElementById('cccAutoMinRowsSelect')?.value || '8', 10);
             data.branches = buildDefaultCccBranches(minRows);
+            data.lastEditedAt = new Date().toISOString();
             renderCccBranchesView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
             showToast('បានសម្អាតឈ្មោះក្នុងអនុសាខាទាំង ៨ រួចរាល់!', 'info');
         }
 
@@ -10776,11 +10960,12 @@ function doGet(e) {
             const minRows = parseInt(document.getElementById('cccAutoMinRowsSelect').value, 10) || 8;
 
             const total = populateCccBranchesFromNames(sourceNames, { fillLeaders, shuffle, minRows });
+            data.lastEditedAt = new Date().toISOString();
             closeCccAutoBranchModal();
             switchCccSubView('branches');
             renderCccView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
             showToast(`បាន Auto បែងចែកសិស្ស ${toKhmerDigits(total)} នាក់ ចូលអនុសាខាទាំង ៨ ជោគជ័យ!`, 'success');
         }
 
@@ -11450,7 +11635,8 @@ function doGet(e) {
         async function uploadCompressedPhotoToDrive(webpDataUrl, filePrefix, applyCb) {
             // 1. Optimistic immediate preview using compact WebP DataURL
             applyCb(webpDataUrl, null);
-            if (!googleSheetUrl || !webpDataUrl || !webpDataUrl.startsWith('data:')) return;
+            // Only invoke upload_photo when Apps Script server runs apiVersion >= 2 (prevents old Code.gs from clearing StaffList)
+            if (!googleSheetUrl || !webpDataUrl || !webpDataUrl.startsWith('data:') || sheetApiVersion < 2) return;
             try {
                 const mimeMatch = webpDataUrl.match(/^data:([^;]+);base64,/);
                 const mimeType = mimeMatch ? mimeMatch[1] : 'image/webp';
@@ -12040,17 +12226,24 @@ function doGet(e) {
             markDirty(targetDirty);
 
             if (isSheetAdminUnlocked()) {
+                if (currentActiveTab === 'ccc' && activeCccSubView !== 'schoolLevel' && Array.isArray(targetDirty) && targetDirty.includes('cccClasses')) {
+                    markClassPendingSave('ccc', activeCccClass);
+                } else if (currentActiveTab === 'cmc' && Array.isArray(targetDirty) && targetDirty.includes('cmcClasses')) {
+                    markClassPendingSave('cmc', activeCmcClass);
+                }
                 setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
                 clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => syncToGoogleSheet(false, false), 2800);
+                autoSyncTimer = setTimeout(() => syncToGoogleSheet(false, false), 2500);
             } else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) {
-                setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
+                markClassPendingSave('ccc', activeCccClass);
+                setSyncStatusUI('pending', 'កំពុងរក្សាទុកចូល Sheet...');
                 clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true), 2800);
+                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true, activeCccClass, true), 650);
             } else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
-                setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
+                markClassPendingSave('cmc', activeCmcClass);
+                setSyncStatusUI('pending', 'កំពុងរក្សាទុកចូល Sheet...');
                 clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true), 2800);
+                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true, activeCmcClass, true), 650);
             }
         }
 
@@ -12067,6 +12260,34 @@ function doGet(e) {
                 return;
             }
             snapshotCurrentYear();
+
+            // On explicit full sync, pull freshest teacher-submitted classes first so Admin never overwrites concurrent phone/laptop submissions
+            if (forceFull) {
+                try {
+                    const preRes = await fetch(googleSheetUrl);
+                    const preData = await preRes.json();
+                    if (preData && preData.status === 'success') {
+                        if (preData.apiVersion) sheetApiVersion = Number(preData.apiVersion) || sheetApiVersion;
+                        [['cmcClasses', cmcClasses, preData.cmcClasses], ['cccClasses', cccClasses, preData.cccClasses]].forEach(([k, localMap, remoteMap]) => {
+                            if (remoteMap && typeof remoteMap === 'object') {
+                                Object.keys(remoteMap).forEach(cls => {
+                                    const rObj = remoteMap[cls];
+                                    const lObj = localMap[cls];
+                                    const rTs = rObj ? (Date.parse(rObj.lastSheetSavedAt || rObj.lastEditedAt || 0) || 0) : 0;
+                                    const lTs = lObj ? (Date.parse(lObj.lastSheetSavedAt || lObj.lastEditedAt || 0) || 0) : 0;
+                                    if (!lObj || rTs > lTs) {
+                                        localMap[cls] = rObj;
+                                        if (academicYearsData[activeAcademicYear]) {
+                                            academicYearsData[activeAcademicYear][k] = academicYearsData[activeAcademicYear][k] || {};
+                                            academicYearsData[activeAcademicYear][k][cls] = rObj;
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                } catch (preErr) {}
+            }
 
             const usePartial = !forceFull && dirtySections.size > 0;
             const sectionsToSend = usePartial ? Array.from(dirtySections) : ['staff', 'config', 'stats', 'healthCommittee', 'smcCommittee', 'smcCandidates', 'cmcClasses', 'cccClasses', 'academicYearsData'];
@@ -12106,7 +12327,14 @@ function doGet(e) {
                 if (!resJson || resJson.status !== 'success') {
                     throw new Error((resJson && resJson.message) || 'Sheet sync failed');
                 }
+                if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
                 sectionsToSend.forEach(s => dirtySections.delete(s));
+                if (sectionsToSend.includes('cmcClasses') || !usePartial) {
+                    Object.keys(cmcClasses || {}).forEach(c => clearClassPendingSave('cmc', c));
+                }
+                if (sectionsToSend.includes('cccClasses') || !usePartial) {
+                    Object.keys(cccClasses || {}).forEach(c => clearClassPendingSave('ccc', c));
+                }
                 setSyncStatusUI('saved');
                 if (manual) {
                     showToast(usePartial
@@ -12129,9 +12357,18 @@ function doGet(e) {
             if (autoNotice && !hadDataBefore) autoNotice.classList.remove('hidden');
             if (!silent) showToast('កំពុងទាញទិន្នន័យពី Google Sheet...', 'info');
             try {
+                // Preserve any locally pending or newer class edits made on this device before Sheet overwrite
+                const localPending = getPendingClassSaves();
+                const localYearSnap = JSON.parse(JSON.stringify({
+                    cmcClasses: cmcClasses || {},
+                    cccClasses: cccClasses || {},
+                    year: activeAcademicYear
+                }));
+
                 const res = await fetch(googleSheetUrl);
                 const data = await res.json();
                 if (data.status === 'success') {
+                    sheetApiVersion = Number(data.apiVersion) || 1;
                     let anyRepaired = false;
                     if (data.config && Object.keys(data.config).length) schoolConfig = { ...schoolConfig, ...data.config };
                     if (Array.isArray(data.stats) && data.stats.length) schoolStats = data.stats;
@@ -12204,6 +12441,33 @@ function doGet(e) {
                         snapshotCurrentYear();
                     }
 
+                    // Re-apply locally pending or strictly newer unlocked classes on this device & schedule flush
+                    let hasPendingToFlush = false;
+                    if (localYearSnap.year === activeAcademicYear) {
+                        [['cmc', cmcClasses, localYearSnap.cmcClasses, localPending.cmc], ['ccc', cccClasses, localYearSnap.cccClasses, localPending.ccc]].forEach(([scope, targetMap, prevMap, pendMap]) => {
+                            Object.keys(prevMap || {}).forEach(cls => {
+                                const canEdit = scope === 'cmc' ? canEditCmcClass(cls) : canEditCccClass(cls);
+                                const isPend = !!(pendMap && pendMap[cls]);
+                                if (!canEdit && !isPend) return;
+                                const lObj = prevMap[cls];
+                                const rObj = targetMap[cls];
+                                const lTs = lObj ? (Date.parse(lObj.lastEditedAt || lObj.lastSheetSavedAt || 0) || 0) : 0;
+                                const rTs = rObj ? (Date.parse(rObj.lastSheetSavedAt || rObj.lastEditedAt || 0) || 0) : 0;
+                                if (isPend || (lObj && lTs > rTs)) {
+                                    targetMap[cls] = lObj;
+                                    if (!isPend) markClassPendingSave(scope, cls);
+                                    hasPendingToFlush = true;
+                                }
+                            });
+                        });
+                        if (hasPendingToFlush) snapshotCurrentYear();
+                    }
+
+                    // Self-heal StaffList if top-level StaffList sheet was cleared while active year has staff
+                    if (Array.isArray(data.staff) && data.staff.length === 0 && staffList.length > 0 && isSheetAdminUnlocked()) {
+                        markDirty('staff');
+                    }
+
                     updateSheetBadge(true);
                     renderAll();
                     if (!silent) {
@@ -12212,7 +12476,13 @@ function doGet(e) {
                     } else if (!hadDataBefore && hasScannedData) {
                         showToast('បានផ្ទុកទិន្នន័យសាលាពី Google Sheet រួចរាល់!', 'success');
                     }
-                    if (anyRepaired && isSheetAdminUnlocked()) syncToGoogleSheet(false);
+                    if (hasPendingToFlush) {
+                        setTimeout(() => flushPendingClassSaves(false), 300);
+                    }
+                    if (anyRepaired && isSheetAdminUnlocked()) {
+                        markDirty(['staff', 'activeYearMeta']);
+                        syncToGoogleSheet(false);
+                    }
                 } else if (!silent) {
                     showToast('មិនអាចអានទិន្នន័យពី Sheet បានទេ!', 'error');
                 }
@@ -12455,7 +12725,7 @@ function doGet(e) {
                 renderCccSchoolLevelView();
                 saveLocalCache();
                 showToast('បានរក្សាទុកព័ត៌មានក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀនរួចរាល់!', 'success');
-                triggerAutoSync();
+                triggerAutoSync(['config', 'activeYearMeta']);
                 return;
             }
             if (!requireCccClassEdit()) { closeCccMemberModal(); return; }
@@ -12469,11 +12739,12 @@ function doGet(e) {
                 ...(prevSubMembers !== undefined ? { subMembers: prevSubMembers } : {})
             };
             if (type === 'member' && idx === 0 && list[0].name) data.sigRightName = list[0].name;
+            data.lastEditedAt = new Date().toISOString();
             closeCccMemberModal();
             renderCccView();
             saveLocalCache();
             showToast('បានរក្សាទុកព័ត៌មានក្រុមប្រឹក្សាកុមាររួចរាល់!', 'success');
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         // ==================== CCC SUB-BRANCH MANAGEMENT & EXCEL STUDENT UPLOAD ====================
@@ -12513,9 +12784,10 @@ function doGet(e) {
             if (!Array.isArray(sec.subMembers)) sec.subMembers = [];
             if (!sec.subMembers.includes(st.name)) {
                 sec.subMembers.push(st.name);
+                data.lastEditedAt = new Date().toISOString();
                 renderCccView();
                 saveLocalCache();
-                triggerAutoSync();
+                triggerAutoSync('cccClasses');
                 showToast(`បានបន្ថែម "${st.name}" ចូលអនុសាខាជោគជ័យ!`, 'success');
             } else {
                 showToast(`"${st.name}" មាននៅក្នុងផ្នែកនេះរួចហើយ!`, 'info');
@@ -12539,10 +12811,11 @@ function doGet(e) {
             }
             if (!Array.isArray(sec.subMembers)) sec.subMembers = [];
             rawLines.forEach(name => sec.subMembers.push(name));
+            data.lastEditedAt = new Date().toISOString();
             closeCccSubMemberModal();
             renderCccView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
             showToast(`បានបន្ថែមសមាជិក ${toKhmerDigits(rawLines.length)} នាក់ ចូលអនុសាខាជោគជ័យ!`, 'success');
         }
 
@@ -12554,8 +12827,9 @@ function doGet(e) {
             const clean = val.trim();
             if (clean) sec.subMembers[subIdx] = clean;
             else sec.subMembers.splice(subIdx, 1);
+            data.lastEditedAt = new Date().toISOString();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function removeCccSubMember(sectionIdx, subIdx) {
@@ -12564,9 +12838,10 @@ function doGet(e) {
             const sec = data.members[sectionIdx];
             if (!sec || !Array.isArray(sec.subMembers)) return;
             sec.subMembers.splice(subIdx, 1);
+            data.lastEditedAt = new Date().toISOString();
             renderCccView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
         }
 
         function distributeCccStudentsToSubBranches(silent = false) {
@@ -12590,10 +12865,11 @@ function doGet(e) {
                 const targetSec = sectionMembers[i % sectionMembers.length];
                 targetSec.subMembers.push(st.name);
             });
+            data.lastEditedAt = new Date().toISOString();
 
             renderCccView();
             saveLocalCache();
-            triggerAutoSync();
+            triggerAutoSync('cccClasses');
             if (!silent) {
                 showToast(`បានបែងចែកសិស្ស ${toKhmerDigits(listToDistribute.length)} នាក់ ចូលអនុសាខាទាំង ${toKhmerDigits(sectionMembers.length)} ផ្នែកដោយស្វ័យប្រវត្តិ!`, 'success');
             }
@@ -12783,9 +13059,10 @@ function doGet(e) {
                 data.students = parsedStudents;
                 // Automatically distribute uploaded students into both the 8 section cards and the 8 sub-branches
                 populateCccBranchesFromNames(parsedStudents.map(st => st.name), { fillLeaders: true, shuffle: false, minRows: 8 });
+                data.lastEditedAt = new Date().toISOString();
                 renderCccView();
                 saveLocalCache();
-                triggerAutoSync();
+                triggerAutoSync('cccClasses');
                 showToast(`បាន Upload បញ្ជីសិស្ស ${activeCccClass} (${toKhmerDigits(parsedStudents.length)} នាក់) និង Auto បែងចែកចូល ៨ អនុសាខាជោគជ័យ!`, 'success');
             } catch (err) {
                 showToast('មានបញ្ហាក្នុងការអានឯកសារ Excel៖ ' + (err.message || err), 'error');
