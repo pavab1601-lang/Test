@@ -5920,6 +5920,7 @@ function doGet(e) {
         let lastSheetPullAt = 0;
         let lastAdminWarnToastAt = 0;
         let lastSilentSaveFailToastAt = 0;
+        let hasAutoHealedStaff = false;
 
         function hasAnyPendingSync() {
             if (dirtySections.size > 0) return true;
@@ -5931,7 +5932,7 @@ function doGet(e) {
             const modalIds = ['cccMemberModal', 'cmcMemberModal', 'cccSubMemberModal', 'staffModal', 'healthMemberModal', 'smcMemberModal', 'statsRowModal', 'headerEditModal', 'sheetModal', 'cccClassPassModal', 'cccPasscodesModal'];
             if (modalIds.some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) return true;
             const act = document.activeElement;
-            if (act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA' || act.tagName === 'SELECT' || act.isContentEditable)) return true;
+            if (act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA' || act.isContentEditable)) return true;
             return false;
         }
 
@@ -6046,13 +6047,13 @@ function doGet(e) {
             if (hasAnyPendingSync()) flushPendingClassSaves(false);
             else maybeRefreshFromSheet(5000);
         });
-        // Periodic background sync: retry any failed pending saves every 15s, or pull fresh teacher updates every 30s when idle
+        // Periodic background sync: retry any failed pending saves every 15s, or pull fresh teacher updates every 15s when idle
         setInterval(() => {
             if (!googleSheetUrl || document.visibilityState === 'hidden') return;
             if (hasAnyPendingSync() && !isSheetSaving) {
                 flushPendingClassSaves(false);
             } else {
-                maybeRefreshFromSheet(30000);
+                maybeRefreshFromSheet(15000);
             }
         }, 15000);
 
@@ -6503,17 +6504,21 @@ function doGet(e) {
         }
 
         // ==================== SAVE & SEARCH BY ACADEMIC YEAR ====================
-        function saveCurrentAcademicYear() {
+        async function saveCurrentAcademicYear() {
             blurActiveEditable();
-            if (!isSheetAdminUnlocked()) {
-                if (currentActiveTab === 'ccc' && canEditActiveCccClass()) {
-                    saveCccClassToGoogleSheet(false);
-                    return;
+            if (currentActiveTab === 'ccc' && activeCccSubView !== 'schoolLevel' && canEditActiveCccClass()) {
+                await saveCccClassToGoogleSheet(false);
+                if (isSheetAdminUnlocked() && dirtySections.size > 0) {
+                    await syncToGoogleSheet(false, false);
                 }
-                if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
-                    saveCmcClassToGoogleSheet(false);
-                    return;
+                return;
+            }
+            if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
+                await saveCmcClassToGoogleSheet(false);
+                if (isSheetAdminUnlocked() && dirtySections.size > 0) {
+                    await syncToGoogleSheet(false, false);
                 }
+                return;
             }
             snapshotCurrentYear();
             academicYearsData[activeAcademicYear].lastSavedAt = new Date().toISOString();
@@ -6813,7 +6818,7 @@ function doGet(e) {
             if (tabName === 'table') renderStaffTable();
             if (tabName === 'cmc' && hasScannedData) renderCmcView();
             if (tabName === 'ccc' && hasScannedData) renderCccView();
-            maybeRefreshFromSheet(12000);
+            maybeRefreshFromSheet(4000);
         }
 
         function unlockYearManually() {
@@ -9103,7 +9108,6 @@ function doGet(e) {
             const localCls = cmcClasses[targetClass] || getActiveCmcData();
             const nowIso = new Date().toISOString();
             localCls.lastEditedAt = nowIso;
-            localCls.lastSheetSavedAt = nowIso;
             snapshotCurrentYear();
             saveLocalCache();
             renderCmcAccessUI();
@@ -9113,6 +9117,7 @@ function doGet(e) {
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ គ.គ.ថ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
                 const classSnapshot = JSON.parse(JSON.stringify(localCls));
+                classSnapshot.lastSheetSavedAt = nowIso;
                 const bodyStr = JSON.stringify({
                     action: 'saveCmcClass',
                     targetClass,
@@ -9132,13 +9137,16 @@ function doGet(e) {
                     throw new Error((resJson && resJson.message) || 'Sheet save failed');
                 }
                 if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
+                localCls.lastSheetSavedAt = resJson.savedAt || nowIso;
                 clearClassPendingSave('cmc', targetClass);
                 dirtySections.delete('cmcClasses');
+                snapshotCurrentYear();
+                saveLocalCache();
+                renderCmcAccessUI();
                 setSyncStatusUI('saved');
                 if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
             } catch (err) {
                 markClassPendingSave('cmc', targetClass);
-                markDirty('cmcClasses');
                 setSyncStatusUI('error');
                 if (!silent || (Date.now() - lastSilentSaveFailToastAt > 10000)) {
                     lastSilentSaveFailToastAt = Date.now();
@@ -9184,6 +9192,7 @@ function doGet(e) {
             activeCmcClass = clsName;
             renderCmcView();
             saveLocalCache();
+            maybeRefreshFromSheet(4000);
         }
 
         function openNewCmcClassModal() {
@@ -10254,7 +10263,6 @@ function doGet(e) {
             const localCls = cccClasses[targetClass] || getActiveCccData();
             const nowIso = new Date().toISOString();
             localCls.lastEditedAt = nowIso;
-            localCls.lastSheetSavedAt = nowIso;
             snapshotCurrentYear();
             saveLocalCache();
             renderCccAccessUI();
@@ -10264,6 +10272,7 @@ function doGet(e) {
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
                 const classSnapshot = JSON.parse(JSON.stringify(localCls));
+                classSnapshot.lastSheetSavedAt = nowIso;
                 const bodyStr = JSON.stringify({
                     action: 'saveCccClass',
                     targetClass,
@@ -10283,13 +10292,16 @@ function doGet(e) {
                     throw new Error((resJson && resJson.message) || 'Sheet save failed');
                 }
                 if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
+                localCls.lastSheetSavedAt = resJson.savedAt || nowIso;
                 clearClassPendingSave('ccc', targetClass);
                 dirtySections.delete('cccClasses');
+                snapshotCurrentYear();
+                saveLocalCache();
+                renderCccAccessUI();
                 setSyncStatusUI('saved');
                 if (!silent) showCccSheetSavedPopup(targetClass, localCls);
             } catch (err) {
                 markClassPendingSave('ccc', targetClass);
-                markDirty('cccClasses');
                 setSyncStatusUI('error');
                 if (!silent || (Date.now() - lastSilentSaveFailToastAt > 10000)) {
                     lastSilentSaveFailToastAt = Date.now();
@@ -10333,6 +10345,7 @@ function doGet(e) {
             activeCccClass = clsName;
             renderCccView();
             saveLocalCache();
+            maybeRefreshFromSheet(4000);
         }
 
         function openNewCccClassModal() {
@@ -11746,8 +11759,8 @@ function doGet(e) {
             swapArr(healthCommittee);
             swapArr(smcCommittee);
             swapArr(smcCandidates);
-            Object.values(cmcClasses || {}).forEach(c => { swapArr(c.members); swapArr(c.candidates); });
-            Object.values(cccClasses || {}).forEach(c => { swapArr(c.members); swapArr(c.candidates); (c.branches || []).forEach(b => swapArr(b.members)); });
+            Object.values(cmcClasses || {}).forEach(c => { swapArr(c.advisors); swapArr(c.members); swapArr(c.candidates); });
+            Object.values(cccClasses || {}).forEach(c => { swapArr(c.advisors); swapArr(c.members); swapArr(c.candidates); (c.branches || []).forEach(b => swapArr(b.members)); });
             if (changed) {
                 renderAll();
                 triggerAutoSync(hintSection || inferDirtySectionsFromTab());
@@ -12346,27 +12359,32 @@ function doGet(e) {
             saveLocalCache();
             if (!googleSheetUrl) return;
             const targetDirty = sectionOrList || inferDirtySectionsFromTab();
-            markDirty(targetDirty);
+            const targetList = Array.isArray(targetDirty) ? targetDirty : [targetDirty];
+
+            // Fast atomic single-class path for BOTH Teachers and Admin editing CCC / CMC classes
+            if (currentActiveTab === 'ccc' && activeCccSubView !== 'schoolLevel' && targetList.includes('cccClasses') && canEditActiveCccClass()) {
+                const clsToSave = activeCccClass;
+                markClassPendingSave('ccc', clsToSave);
+                setSyncStatusUI('pending', `កំពុងរក្សាទុក ${clsToSave}...`);
+                clearTimeout(autoSyncTimer);
+                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true, clsToSave, false), 650);
+                return;
+            }
+            if (currentActiveTab === 'cmc' && targetList.includes('cmcClasses') && canEditActiveCmcClass()) {
+                const clsToSave = activeCmcClass;
+                markClassPendingSave('cmc', clsToSave);
+                setSyncStatusUI('pending', `កំពុងរក្សាទុក គ.គ.ថ ${clsToSave}...`);
+                clearTimeout(autoSyncTimer);
+                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true, clsToSave, false), 650);
+                return;
+            }
+
+            markDirty(targetList);
 
             if (isSheetAdminUnlocked()) {
-                if (currentActiveTab === 'ccc' && activeCccSubView !== 'schoolLevel' && Array.isArray(targetDirty) && targetDirty.includes('cccClasses')) {
-                    markClassPendingSave('ccc', activeCccClass);
-                } else if (currentActiveTab === 'cmc' && Array.isArray(targetDirty) && targetDirty.includes('cmcClasses')) {
-                    markClassPendingSave('cmc', activeCmcClass);
-                }
                 setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
                 clearTimeout(autoSyncTimer);
                 autoSyncTimer = setTimeout(() => syncToGoogleSheet(false, false), 2500);
-            } else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) {
-                markClassPendingSave('ccc', activeCccClass);
-                setSyncStatusUI('pending', 'កំពុងរក្សាទុកចូល Sheet...');
-                clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true, activeCccClass, true), 650);
-            } else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
-                markClassPendingSave('cmc', activeCmcClass);
-                setSyncStatusUI('pending', 'កំពុងរក្សាទុកចូល Sheet...');
-                clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true, activeCmcClass, true), 650);
             } else {
                 // Non-Admin edited a school-wide tab that requires Admin auth to push to Sheet
                 setSyncStatusUI('error', 'រក្សាទុកតែក្នុងឧបករណ៍នេះ (ត្រូវការ Admin ដើម្បីបញ្ជូនទៅ Sheet)');
@@ -12391,8 +12409,12 @@ function doGet(e) {
             }
             snapshotCurrentYear();
 
-            // On explicit full sync, pull freshest teacher-submitted classes first so Admin never overwrites concurrent phone/laptop submissions
-            if (forceFull) {
+            // Use partialSync only on Apps Script v2+; older v1 scripts wipe StaffList if omitted and require full payload
+            const usePartial = !forceFull && dirtySections.size > 0 && sheetApiVersion >= 2;
+            const sectionsToSend = usePartial ? Array.from(dirtySections) : ['staff', 'config', 'stats', 'healthCommittee', 'smcCommittee', 'smcCandidates', 'cmcClasses', 'cccClasses', 'academicYearsData'];
+
+            // Always pull freshest teacher-submitted classes first before pushing cmcClasses/cccClasses/academicYearsData
+            if (!usePartial || sectionsToSend.includes('cmcClasses') || sectionsToSend.includes('cccClasses') || sectionsToSend.includes('academicYearsData')) {
                 try {
                     const preRes = await fetch(googleSheetUrl);
                     const preData = await preRes.json();
@@ -12419,28 +12441,28 @@ function doGet(e) {
                 } catch (preErr) {}
             }
 
-            const usePartial = !forceFull && dirtySections.size > 0;
-            const sectionsToSend = usePartial ? Array.from(dirtySections) : ['staff', 'config', 'stats', 'healthCommittee', 'smcCommittee', 'smcCandidates', 'cmcClasses', 'cccClasses', 'academicYearsData'];
-            const payload = usePartial ? { partialSync: true } : {};
+            const finalUsePartial = !forceFull && dirtySections.size > 0 && sheetApiVersion >= 2;
+            const finalSections = finalUsePartial ? Array.from(dirtySections) : ['staff', 'config', 'stats', 'healthCommittee', 'smcCommittee', 'smcCandidates', 'cmcClasses', 'cccClasses', 'academicYearsData'];
+            const payload = finalUsePartial ? { partialSync: true } : {};
 
-            if (sectionsToSend.includes('staff')) payload.staff = staffList;
-            if (sectionsToSend.includes('config')) {
+            if (finalSections.includes('staff')) payload.staff = staffList;
+            if (finalSections.includes('config')) {
                 payload.config = schoolConfig;
                 payload.activeAcademicYear = activeAcademicYear;
                 payload.academicYearsList = academicYearsList;
             }
-            if (sectionsToSend.includes('stats')) payload.stats = schoolStats;
-            if (sectionsToSend.includes('healthCommittee')) payload.healthCommittee = healthCommittee;
-            if (sectionsToSend.includes('smcCommittee')) payload.smcCommittee = smcCommittee;
-            if (sectionsToSend.includes('smcCandidates')) payload.smcCandidates = smcCandidates;
-            if (sectionsToSend.includes('cmcClasses')) payload.cmcClasses = cmcClasses;
-            if (sectionsToSend.includes('cccClasses')) payload.cccClasses = cccClasses;
+            if (finalSections.includes('stats')) payload.stats = schoolStats;
+            if (finalSections.includes('healthCommittee')) payload.healthCommittee = healthCommittee;
+            if (finalSections.includes('smcCommittee')) payload.smcCommittee = smcCommittee;
+            if (finalSections.includes('smcCandidates')) payload.smcCandidates = smcCandidates;
+            if (finalSections.includes('cmcClasses')) payload.cmcClasses = cmcClasses;
+            if (finalSections.includes('cccClasses')) payload.cccClasses = cccClasses;
 
-            if (sectionsToSend.includes('academicYearsData')) {
+            if (finalSections.includes('academicYearsData')) {
                 payload.academicYearsData = academicYearsData;
                 payload.activeAcademicYear = activeAcademicYear;
                 payload.academicYearsList = academicYearsList;
-            } else if (usePartial && activeAcademicYear && academicYearsData[activeAcademicYear]) {
+            } else if (finalUsePartial && activeAcademicYear && academicYearsData[activeAcademicYear]) {
                 payload.activeYearKey = activeAcademicYear;
                 payload.activeYearSnapshot = academicYearsData[activeAcademicYear];
             }
@@ -12459,21 +12481,21 @@ function doGet(e) {
                     throw new Error((resJson && resJson.message) || 'Sheet sync failed');
                 }
                 if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
-                sectionsToSend.forEach(s => dirtySections.delete(s));
-                if (sectionsToSend.includes('cmcClasses') || !usePartial) {
+                finalSections.forEach(s => dirtySections.delete(s));
+                if (finalSections.includes('cmcClasses') || !finalUsePartial) {
                     Object.keys(cmcClasses || {}).forEach(c => clearClassPendingSave('cmc', c));
                 }
-                if (sectionsToSend.includes('cccClasses') || !usePartial) {
+                if (finalSections.includes('cccClasses') || !finalUsePartial) {
                     Object.keys(cccClasses || {}).forEach(c => clearClassPendingSave('ccc', c));
                 }
                 setSyncStatusUI('saved');
                 if (manual) {
-                    showToast(usePartial
+                    showToast(finalUsePartial
                         ? 'បានរក្សាទុកផ្នែកដែលបានកែទៅ Google Sheet ជោគជ័យ!'
                         : 'បានរក្សាទុកទិន្នន័យគ្រប់ឆ្នាំសិក្សាទៅ Google Sheet ជោគជ័យ!', 'success');
                 }
             } catch (e) {
-                sectionsToSend.forEach(s => dirtySections.add(s));
+                finalSections.forEach(s => dirtySections.add(s));
                 setSyncStatusUI('error');
                 if (manual) showToast('មិនអាចភ្ជាប់ ឬរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍។', 'error');
             } finally {
@@ -12580,31 +12602,28 @@ function doGet(e) {
                         snapshotCurrentYear();
                     }
 
-                    // Re-apply locally pending or strictly newer unlocked classes on this device & schedule flush
+                    // Re-apply ONLY genuinely failed/pending local class edits made on this device; server wins for non-pending classes
                     let hasPendingToFlush = false;
                     if (localYearSnap.year === activeAcademicYear) {
                         [['cmc', cmcClasses, localYearSnap.cmcClasses, localPending.cmc], ['ccc', cccClasses, localYearSnap.cccClasses, localPending.ccc]].forEach(([scope, targetMap, prevMap, pendMap]) => {
                             Object.keys(prevMap || {}).forEach(cls => {
                                 const canEdit = scope === 'cmc' ? canEditCmcClass(cls) : canEditCccClass(cls);
                                 const isPend = !!(pendMap && pendMap[cls]);
-                                if (!canEdit && !isPend) return;
+                                if (!canEdit || !isPend) return;
                                 const lObj = prevMap[cls];
                                 const rObj = targetMap[cls];
                                 const lTs = lObj ? (Date.parse(lObj.lastEditedAt || lObj.lastSheetSavedAt || 0) || 0) : 0;
                                 const rTs = rObj ? (Date.parse(rObj.lastSheetSavedAt || rObj.lastEditedAt || 0) || 0) : 0;
-                                if (isPend || (lObj && lTs > rTs)) {
+                                const pendAt = Date.parse(pendMap[cls]) || lTs;
+                                if (lObj && (!rObj || lTs >= rTs || pendAt >= rTs)) {
                                     targetMap[cls] = lObj;
-                                    if (!isPend) markClassPendingSave(scope, cls);
                                     hasPendingToFlush = true;
+                                } else if (rTs > Math.max(lTs, pendAt)) {
+                                    clearClassPendingSave(scope, cls);
                                 }
                             });
                         });
                         if (hasPendingToFlush) snapshotCurrentYear();
-                    }
-
-                    // Self-heal StaffList if top-level StaffList sheet was cleared while active year has staff
-                    if (Array.isArray(data.staff) && data.staff.length === 0 && staffList.length > 0 && isSheetAdminUnlocked()) {
-                        markDirty('staff');
                     }
 
                     // Keep the class the user was viewing selected during live background refresh
@@ -12627,7 +12646,8 @@ function doGet(e) {
                     if (hasPendingToFlush) {
                         setTimeout(() => flushPendingClassSaves(false), 300);
                     }
-                    if (anyRepaired && isSheetAdminUnlocked()) {
+                    if (anyRepaired && !hasAutoHealedStaff && isSheetAdminUnlocked() && sheetApiVersion >= 2) {
+                        hasAutoHealedStaff = true;
                         markDirty(['staff', 'activeYearMeta']);
                         syncToGoogleSheet(false);
                     }
