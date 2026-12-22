@@ -5968,10 +5968,11 @@ function doGet(e) {
             });
         }
 
-        function setSyncStatusUI(state, customText = '') {
+        function setSyncStatusUI(state, customText = '', detailTitle = '') {
             updateInlineSyncBadges(state === 'pulling' ? 'idle' : state, customText);
             const pill = document.getElementById('sheetSyncStatusPill');
             if (!pill) return;
+            pill.title = detailTitle || '';
             if (state === 'idle') {
                 pill.className = 'hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border transition';
                 pill.innerHTML = '';
@@ -6004,6 +6005,51 @@ function doGet(e) {
             }
         }
 
+        function formatSheetErrorMessage(err) {
+            const raw = String((err && err.message) || err || '').trim();
+            if (!raw) return 'មិនស្គាល់មូលហេតុ';
+            if (/50000\s*characters/i.test(raw)) return 'ទិន្នន័យថ្នាក់នេះលើស ៥០,០០០ តួអក្សរ (រូបភាពធំពេក ឬត្រូវការ Code.gs v2)';
+            if (err && err.name === 'AbortError') return 'ការតភ្ជាប់យឺតពេក (Timeout)';
+            if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) return 'គ្មានអ៊ីនធឺណិត ឬ Browser រាំងខ្ទប់ការតភ្ជាប់';
+            return raw.length > 140 ? raw.slice(0, 140) + '...' : raw;
+        }
+
+        async function fetchSheetWithFallback(opts = {}, timeoutMs = 25000) {
+            const runFetch = async (targetUrl) => {
+                const ctrl = (!opts.keepalive && typeof AbortController !== 'undefined') ? new AbortController() : null;
+                const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+                try {
+                    return await fetch(targetUrl, ctrl ? { ...opts, signal: ctrl.signal } : opts);
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+            };
+            try {
+                const res = await runFetch(googleSheetUrl);
+                if (!res.ok && googleSheetUrl !== DEFAULT_GOOGLE_SHEET_URL && !new URLSearchParams(window.location.search).get('sheet')) {
+                    const fallbackRes = await runFetch(DEFAULT_GOOGLE_SHEET_URL);
+                    if (fallbackRes.ok) {
+                        googleSheetUrl = DEFAULT_GOOGLE_SHEET_URL;
+                        localStorage.setItem('talo_sheet_url', DEFAULT_GOOGLE_SHEET_URL);
+                        updateSheetBadge(true);
+                    }
+                    return fallbackRes;
+                }
+                return res;
+            } catch (primaryErr) {
+                if (googleSheetUrl !== DEFAULT_GOOGLE_SHEET_URL && !new URLSearchParams(window.location.search).get('sheet')) {
+                    const fallbackRes = await runFetch(DEFAULT_GOOGLE_SHEET_URL);
+                    if (fallbackRes.ok) {
+                        googleSheetUrl = DEFAULT_GOOGLE_SHEET_URL;
+                        localStorage.setItem('talo_sheet_url', DEFAULT_GOOGLE_SHEET_URL);
+                        updateSheetBadge(true);
+                    }
+                    return fallbackRes;
+                }
+                throw primaryErr;
+            }
+        }
+
         function maybeRefreshFromSheet(minAgeMs = 15000) {
             if (!googleSheetUrl || isSheetFetching || isSheetSaving) return;
             if (hasAnyPendingSync() || isUserActivelyEditing()) return;
@@ -6011,25 +6057,39 @@ function doGet(e) {
             loadFromGoogleSheet(true);
         }
 
-        function retryDirtySync() {
+        async function retryDirtySync() {
             if (!googleSheetUrl) { openSheetModal(); return; }
-            if (isSheetAdminUnlocked()) syncToGoogleSheet(true, false);
-            else if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) saveCmcClassToGoogleSheet(false);
-            else if (currentActiveTab === 'ccc' && canEditActiveCccClass()) saveCccClassToGoogleSheet(false);
+            const pending = getPendingClassSaves();
+            if (currentActiveTab === 'ccc' && canEditActiveCccClass() && pending.ccc[activeCccClass]) {
+                await saveCccClassToGoogleSheet(false);
+                return;
+            }
+            if (currentActiveTab === 'cmc' && canEditActiveCmcClass() && pending.cmc[activeCmcClass]) {
+                await saveCmcClassToGoogleSheet(false);
+                return;
+            }
+            if (Object.keys(pending.ccc || {}).length > 0 || Object.keys(pending.cmc || {}).length > 0 || dirtySections.size > 0) {
+                if (dirtySections.size > 0 && isSheetAdminUnlocked()) await syncToGoogleSheet(true, false);
+                else await flushPendingClassSaves(false);
+                return;
+            }
+            await loadFromGoogleSheet(false);
         }
 
         function flushPendingClassSaves(useKeepalive = false) {
-            if (!googleSheetUrl) return;
+            if (!googleSheetUrl) return Promise.resolve();
             blurActiveEditable();
             clearTimeout(autoSyncTimer);
             const pending = getPendingClassSaves();
             const cmcKeys = Object.keys(pending.cmc || {}).filter(k => cmcClasses[k] && canEditCmcClass(k));
             const cccKeys = Object.keys(pending.ccc || {}).filter(k => cccClasses[k] && canEditCccClass(k));
-            cmcKeys.forEach(cls => { saveCmcClassToGoogleSheet(true, cls, useKeepalive); });
-            cccKeys.forEach(cls => { saveCccClassToGoogleSheet(true, cls, useKeepalive); });
+            const tasks = [];
+            cmcKeys.forEach(cls => { tasks.push(saveCmcClassToGoogleSheet(true, cls, useKeepalive)); });
+            cccKeys.forEach(cls => { tasks.push(saveCccClassToGoogleSheet(true, cls, useKeepalive)); });
             if (isSheetAdminUnlocked() && dirtySections.size > 0 && !useKeepalive) {
-                syncToGoogleSheet(false, false);
+                tasks.push(syncToGoogleSheet(false, false));
             }
+            return Promise.all(tasks);
         }
 
         document.addEventListener('visibilitychange', () => {
@@ -6685,10 +6745,13 @@ function doGet(e) {
                 if (sheetParam && sheetParam.startsWith('https://script.google.com/')) {
                     localStorage.setItem('talo_sheet_url', sheetParam);
                 }
-                const savedUrl = (localStorage.getItem('talo_sheet_url') || '').trim();
-                googleSheetUrl = (savedUrl && savedUrl.startsWith('https://script.google.com/')) ? savedUrl : DEFAULT_GOOGLE_SHEET_URL;
-                updateSheetBadge(!!googleSheetUrl);
                 isSheetAdminAuth = localStorage.getItem('talo_sheet_admin_unlocked') === '1';
+                const savedUrl = (localStorage.getItem('talo_sheet_url') || '').trim();
+                const hasCustomUrl = localStorage.getItem('talo_sheet_url_custom') === '1';
+                googleSheetUrl = (savedUrl && savedUrl.startsWith('https://script.google.com/') && (sheetParam || isSheetAdminAuth || hasCustomUrl))
+                    ? savedUrl
+                    : DEFAULT_GOOGLE_SHEET_URL;
+                updateSheetBadge(!!googleSheetUrl);
                 try {
                     const savedClsAuth = JSON.parse(localStorage.getItem('talo_ccc_unlocked_classes') || '{}');
                     if (savedClsAuth && typeof savedClsAuth === 'object') unlockedCccClasses = savedClsAuth;
@@ -7777,7 +7840,7 @@ function doGet(e) {
         function handleHealthPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
                 uploadCompressedPhotoToDrive(webp, 'health', (url, prevVal) => {
                     if (!prevVal || currentHealthPhoto === prevVal) {
                         currentHealthPhoto = url;
@@ -8482,7 +8545,8 @@ function doGet(e) {
             }
             showToast('កំពុងទាញលទ្ធផលបោះឆ្នោតថ្មីពី Google Sheet...', 'info');
             try {
-                const res = await fetch(googleSheetUrl);
+                const res = await fetchSheetWithFallback({}, 25000);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 if (data.status === 'success' && Array.isArray(data.smcCandidates) && data.smcCandidates.length) {
                     smcCandidates = data.smcCandidates;
@@ -9095,37 +9159,68 @@ function doGet(e) {
             }
         }
 
-        async function saveCmcClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
+        function shrinkDataUrlPromise(dataUrl, maxW = 160, maxH = 200, quality = 0.55) {
+            return new Promise(resolve => {
+                if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+                    resolve(dataUrl || '');
+                    return;
+                }
+                try {
+                    compressImage(dataUrl, maxW, maxH, out => resolve(out || dataUrl), false, quality);
+                } catch (e) {
+                    resolve(dataUrl);
+                }
+            });
+        }
+
+        async function compactClassSnapshotForV1(classSnapshot) {
+            const copy = JSON.parse(JSON.stringify(classSnapshot || {}));
+            const lists = [copy.advisors, copy.members, copy.candidates];
+            (copy.branches || []).forEach(b => { if (b && Array.isArray(b.members)) lists.push(b.members); });
+            for (const arr of lists) {
+                if (!Array.isArray(arr)) continue;
+                for (const item of arr) {
+                    if (item && typeof item.photo === 'string' && item.photo.startsWith('data:image/') && item.photo.length > 6000) {
+                        item.photo = await shrinkDataUrlPromise(item.photo, 150, 190, 0.52);
+                    }
+                }
+            }
+            return copy;
+        }
+
+        async function saveSingleClassToGoogleSheet(scope, silent = false, targetClassOverride = null, useKeepalive = false) {
             blurActiveEditable();
-            const targetClass = targetClassOverride || activeCmcClass;
+            const isCmc = scope === 'cmc';
+            const targetClass = targetClassOverride || (isCmc ? activeCmcClass : activeCccClass);
             if (!targetClass) return;
-            if (!targetClassOverride && !requireCmcClassEdit()) return;
-            if (targetClassOverride && !canEditCmcClass(targetClass)) return;
+            if (!targetClassOverride && !(isCmc ? requireCmcClassEdit() : requireCccClassEdit())) return;
+            if (targetClassOverride && !(isCmc ? canEditCmcClass(targetClass) : canEditCccClass(targetClass))) return;
             if (!googleSheetUrl) {
                 if (!silent) openSheetModal();
                 return;
             }
-            const localCls = cmcClasses[targetClass] || getActiveCmcData();
+            const classMap = isCmc ? cmcClasses : cccClasses;
+            const localCls = classMap[targetClass] || (isCmc ? getActiveCmcData() : getActiveCccData());
             const nowIso = new Date().toISOString();
             localCls.lastEditedAt = nowIso;
             snapshotCurrentYear();
             saveLocalCache();
-            renderCmcAccessUI();
+            if (isCmc) renderCmcAccessUI();
+            else renderCccAccessUI();
 
+            const prefixLabel = isCmc ? `គ.គ.ថ ${targetClass}` : targetClass;
             isSheetSaving = true;
-            setSyncStatusUI('saving', `កំពុងរក្សាទុក គ.គ.ថ ${targetClass}...`);
-            if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ គ.គ.ថ ${targetClass} ទៅ Google Sheet...`, 'info');
-            try {
-                const classSnapshot = JSON.parse(JSON.stringify(localCls));
-                classSnapshot.lastSheetSavedAt = nowIso;
+            setSyncStatusUI('saving', `កំពុងរក្សាទុក ${prefixLabel}...`);
+            if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ ${prefixLabel} ទៅ Google Sheet...`, 'info');
+
+            const postClassPayload = async (snap) => {
                 const bodyStr = JSON.stringify({
-                    action: 'saveCmcClass',
+                    action: isCmc ? 'saveCmcClass' : 'saveCccClass',
                     targetClass,
-                    classData: classSnapshot,
+                    classData: snap,
                     academicYear: activeAcademicYear
                 });
-
-                const res = await fetch(googleSheetUrl, {
+                const res = await fetchSheetWithFallback({
                     method: 'POST',
                     keepalive: !!(useKeepalive && bodyStr.length <= 60000),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -9136,25 +9231,54 @@ function doGet(e) {
                 if (!resJson || resJson.status !== 'success') {
                     throw new Error((resJson && resJson.message) || 'Sheet save failed');
                 }
+                return resJson;
+            };
+
+            try {
+                let classSnapshot = JSON.parse(JSON.stringify(localCls));
+                classSnapshot.lastSheetSavedAt = nowIso;
+                if (sheetApiVersion < 2 && JSON.stringify(classSnapshot).length > 47000) {
+                    classSnapshot = await compactClassSnapshotForV1(classSnapshot);
+                }
+                let resJson;
+                try {
+                    resJson = await postClassPayload(classSnapshot);
+                } catch (firstErr) {
+                    if (/50000\s*characters/i.test(String(firstErr && firstErr.message || ''))) {
+                        const ultraCompact = await compactClassSnapshotForV1(classSnapshot);
+                        resJson = await postClassPayload(ultraCompact);
+                    } else {
+                        throw firstErr;
+                    }
+                }
                 if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
                 localCls.lastSheetSavedAt = resJson.savedAt || nowIso;
-                clearClassPendingSave('cmc', targetClass);
-                dirtySections.delete('cmcClasses');
+                clearClassPendingSave(scope, targetClass);
+                dirtySections.delete(isCmc ? 'cmcClasses' : 'cccClasses');
                 snapshotCurrentYear();
                 saveLocalCache();
-                renderCmcAccessUI();
+                if (isCmc) renderCmcAccessUI();
+                else renderCccAccessUI();
                 setSyncStatusUI('saved');
-                if (!silent) showClassSheetSavedPopup('cmc', targetClass, localCls);
+                if (!silent) {
+                    if (isCmc) showClassSheetSavedPopup('cmc', targetClass, localCls);
+                    else showCccSheetSavedPopup(targetClass, localCls);
+                }
             } catch (err) {
-                markClassPendingSave('cmc', targetClass);
-                setSyncStatusUI('error');
+                const errText = formatSheetErrorMessage(err);
+                markClassPendingSave(scope, targetClass);
+                setSyncStatusUI('error', '', errText);
                 if (!silent || (Date.now() - lastSilentSaveFailToastAt > 10000)) {
                     lastSilentSaveFailToastAt = Date.now();
-                    showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍ ហើយនឹងព្យាយាមបញ្ជូនម្ដងទៀត។', 'error');
+                    showToast(`មិនអាចរក្សាទុកទៅ Google Sheet បានទេ (${errText})! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍។`, 'error');
                 }
             } finally {
                 isSheetSaving = false;
             }
+        }
+
+        async function saveCmcClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
+            return saveSingleClassToGoogleSheet('cmc', silent, targetClassOverride, useKeepalive);
         }
 
         function initDefaultCmcClasses() {
@@ -9447,7 +9571,7 @@ function doGet(e) {
         function handleCmcPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
                 uploadCompressedPhotoToDrive(webp, 'cmc', (url, prevVal) => {
                     if (!prevVal || currentCmcPhoto === prevVal) {
                         currentCmcPhoto = url;
@@ -10251,65 +10375,7 @@ function doGet(e) {
         }
 
         async function saveCccClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
-            blurActiveEditable();
-            const targetClass = targetClassOverride || activeCccClass;
-            if (!targetClass) return;
-            if (!targetClassOverride && !requireCccClassEdit()) return;
-            if (targetClassOverride && !canEditCccClass(targetClass)) return;
-            if (!googleSheetUrl) {
-                if (!silent) openSheetModal();
-                return;
-            }
-            const localCls = cccClasses[targetClass] || getActiveCccData();
-            const nowIso = new Date().toISOString();
-            localCls.lastEditedAt = nowIso;
-            snapshotCurrentYear();
-            saveLocalCache();
-            renderCccAccessUI();
-
-            isSheetSaving = true;
-            setSyncStatusUI('saving', `កំពុងរក្សាទុក ${targetClass}...`);
-            if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ ${targetClass} ទៅ Google Sheet...`, 'info');
-            try {
-                const classSnapshot = JSON.parse(JSON.stringify(localCls));
-                classSnapshot.lastSheetSavedAt = nowIso;
-                const bodyStr = JSON.stringify({
-                    action: 'saveCccClass',
-                    targetClass,
-                    classData: classSnapshot,
-                    academicYear: activeAcademicYear
-                });
-
-                const res = await fetch(googleSheetUrl, {
-                    method: 'POST',
-                    keepalive: !!(useKeepalive && bodyStr.length <= 60000),
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: bodyStr
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const resJson = await res.json();
-                if (!resJson || resJson.status !== 'success') {
-                    throw new Error((resJson && resJson.message) || 'Sheet save failed');
-                }
-                if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
-                localCls.lastSheetSavedAt = resJson.savedAt || nowIso;
-                clearClassPendingSave('ccc', targetClass);
-                dirtySections.delete('cccClasses');
-                snapshotCurrentYear();
-                saveLocalCache();
-                renderCccAccessUI();
-                setSyncStatusUI('saved');
-                if (!silent) showCccSheetSavedPopup(targetClass, localCls);
-            } catch (err) {
-                markClassPendingSave('ccc', targetClass);
-                setSyncStatusUI('error');
-                if (!silent || (Date.now() - lastSilentSaveFailToastAt > 10000)) {
-                    lastSilentSaveFailToastAt = Date.now();
-                    showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍ ហើយនឹងព្យាយាមបញ្ជូនម្ដងទៀត។', 'error');
-                }
-            } finally {
-                isSheetSaving = false;
-            }
+            return saveSingleClassToGoogleSheet('ccc', silent, targetClassOverride, useKeepalive);
         }
 
         function initDefaultCccClasses() {
@@ -11346,7 +11412,7 @@ function doGet(e) {
         function handleCccPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
                 uploadCompressedPhotoToDrive(webp, 'ccc', (url, prevVal) => {
                     if (!prevVal || currentCccPhoto === prevVal) {
                         currentCccPhoto = url;
@@ -11719,7 +11785,7 @@ function doGet(e) {
             e.target.value = '';
         }
 
-        function compressImage(dataUrl, maxW, maxH, cb, keepPng = false) {
+        function compressImage(dataUrl, maxW, maxH, cb, keepPng = false, quality = 0.72) {
             const img = new Image();
             img.onload = () => {
                 const capW = Math.min(maxW || 480, 480);
@@ -11729,9 +11795,10 @@ function doGet(e) {
                 h = Math.max(1, Math.round(h * ratio));
                 const c = document.createElement('canvas'); c.width = w; c.height = h;
                 c.getContext('2d').drawImage(img, 0, 0, w, h);
-                let out = c.toDataURL('image/webp', 0.72);
+                const q = typeof quality === 'number' ? quality : 0.72;
+                let out = c.toDataURL('image/webp', q);
                 if (!out || !out.startsWith('data:image/webp')) {
-                    out = keepPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.72);
+                    out = keepPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', q);
                 }
                 cb(out);
             };
@@ -12333,6 +12400,7 @@ function doGet(e) {
             }
             googleSheetUrl = url;
             localStorage.setItem('talo_sheet_url', url);
+            localStorage.setItem('talo_sheet_url_custom', url !== DEFAULT_GOOGLE_SHEET_URL ? '1' : '0');
             const sep = url.includes('?') ? '&' : '?';
             smcCustomVoteLink = `${url}${sep}page=vote`;
             saveLocalCache();
@@ -12470,7 +12538,7 @@ function doGet(e) {
             isSheetSaving = true;
             setSyncStatusUI('saving');
             try {
-                const res = await fetch(googleSheetUrl, {
+                const res = await fetchSheetWithFallback({
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
@@ -12495,9 +12563,10 @@ function doGet(e) {
                         : 'បានរក្សាទុកទិន្នន័យគ្រប់ឆ្នាំសិក្សាទៅ Google Sheet ជោគជ័យ!', 'success');
                 }
             } catch (e) {
+                const errText = formatSheetErrorMessage(e);
                 finalSections.forEach(s => dirtySections.add(s));
-                setSyncStatusUI('error');
-                if (manual) showToast('មិនអាចភ្ជាប់ ឬរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍។', 'error');
+                setSyncStatusUI('error', '', errText);
+                if (manual) showToast(`មិនអាចភ្ជាប់ ឬរក្សាទុកទៅ Google Sheet បានទេ (${errText})! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍។`, 'error');
             } finally {
                 isSheetSaving = false;
             }
@@ -12525,7 +12594,8 @@ function doGet(e) {
                     year: activeAcademicYear
                 }));
 
-                const res = await fetch(googleSheetUrl);
+                const res = await fetchSheetWithFallback({}, 25000);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 lastSheetPullAt = Date.now();
                 if (data.status === 'success') {
@@ -12655,8 +12725,9 @@ function doGet(e) {
                     showToast('មិនអាចអានទិន្នន័យពី Sheet បានទេ!', 'error');
                 }
             } catch (e) {
-                if (!hasAnyPendingSync()) setSyncStatusUI('idle');
-                if (!silent) showToast('មានបញ្ហាក្នុងការទាញទិន្នន័យពី Google Sheet!', 'error');
+                const errText = formatSheetErrorMessage(e);
+                if (!hasAnyPendingSync()) setSyncStatusUI('error', 'មិនអាចទាញទិន្នន័យពី Sheet — ចុចសាកល្បងម្ដងទៀត', errText);
+                if (!silent) showToast(`មានបញ្ហាក្នុងការទាញទិន្នន័យពី Google Sheet (${errText})!`, 'error');
             } finally {
                 isSheetFetching = false;
                 if (autoNotice) autoNotice.classList.add('hidden');
@@ -12693,7 +12764,7 @@ function doGet(e) {
         function handleSmcPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
+            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
                 uploadCompressedPhotoToDrive(webp, 'smc', (url, prevVal) => {
                     if (!prevVal || currentSmcPhoto === prevVal) {
                         currentSmcPhoto = url;
