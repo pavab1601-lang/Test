@@ -5841,7 +5841,10 @@ function doGet(e) {
         let currentCmcPhoto = '';
         let currentCccPhoto = '';
         let activeCameraStream = null;
-        const DEFAULT_GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwqnbTmP5GcvcgRw1INs6CDveipN6Ndlso7AYuxEtMSFLk_LnUpxfwJ_ijoA-9n_Oqb/exec';
+        const LEGACY_GOOGLE_SHEET_URLS = [
+            'https://script.google.com/macros/s/AKfycbwqnbTmP5GcvcgRw1INs6CDveipN6Ndlso7AYuxEtMSFLk_LnUpxfwJ_ijoA-9n_Oqb/exec'
+        ];
+        const DEFAULT_GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwpXC7xsRHz8j-cRDdSy1HSRMNkp6HfmmTQ7S9cheZCbpqSvWI0SW21jpBMlHyQskwQ6w/exec';
         const DEFAULT_ADMIN_PASS_HASH = '8e311416f03f305e9f5a79e3d3552bc78a188400c640ec25322b7d027ed100b5';
         let googleSheetUrl = DEFAULT_GOOGLE_SHEET_URL;
         let isSheetAdminAuth = false;
@@ -6746,7 +6749,12 @@ function doGet(e) {
                     localStorage.setItem('talo_sheet_url', sheetParam);
                 }
                 isSheetAdminAuth = localStorage.getItem('talo_sheet_admin_unlocked') === '1';
-                const savedUrl = (localStorage.getItem('talo_sheet_url') || '').trim();
+                let savedUrl = (localStorage.getItem('talo_sheet_url') || '').trim();
+                if (!sheetParam && savedUrl && LEGACY_GOOGLE_SHEET_URLS.some(oldU => savedUrl.includes(oldU))) {
+                    savedUrl = DEFAULT_GOOGLE_SHEET_URL;
+                    localStorage.setItem('talo_sheet_url', DEFAULT_GOOGLE_SHEET_URL);
+                    localStorage.setItem('talo_sheet_url_custom', '0');
+                }
                 const hasCustomUrl = localStorage.getItem('talo_sheet_url_custom') === '1';
                 googleSheetUrl = (savedUrl && savedUrl.startsWith('https://script.google.com/') && (sheetParam || isSheetAdminAuth || hasCustomUrl))
                     ? savedUrl
