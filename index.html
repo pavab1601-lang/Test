@@ -476,6 +476,9 @@
                 <button onclick="openSheetModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white shadow">
                     <i class="fa-solid fa-table"></i> ភ្ជាប់ Google Sheet
                 </button>
+                <button type="button" id="navRefreshSheetBtn" onclick="loadFromGoogleSheet(false)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white shadow" title="ទាញទិន្នន័យថ្មីបំផុតពី Google Sheet (ដើម្បីឃើញទិន្នន័យដែលគ្រូផ្សេងទើបបំពេញ)">
+                    <i class="fa-solid fa-arrows-rotate"></i> ទាញទិន្នន័យថ្មី
+                </button>
             </div>
         </div>
     </header>
@@ -2460,6 +2463,7 @@
                     <button type="button" id="cmcSaveToSheetBtn" onclick="saveCmcClassToGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
+                    <span id="cmcInlineSyncStatus" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border"></span>
                     <button onclick="exportActiveCmcView()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-image"></i> ទាញយករូប PNG
                     </button>
@@ -3100,6 +3104,7 @@
                     <button type="button" id="cccSaveToSheetBtn" onclick="saveCccClassToGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
+                    <span id="cccInlineSyncStatus" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border"></span>
                     <button onclick="exportActiveCccView()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-image"></i> ទាញយករូប PNG
                     </button>
@@ -5910,12 +5915,71 @@ function doGet(e) {
             return ['staff', 'config'];
         }
 
+        let isSheetFetching = false;
+        let isSheetSaving = false;
+        let lastSheetPullAt = 0;
+        let lastAdminWarnToastAt = 0;
+        let lastSilentSaveFailToastAt = 0;
+
+        function hasAnyPendingSync() {
+            if (dirtySections.size > 0) return true;
+            const p = getPendingClassSaves();
+            return Object.keys(p.cmc || {}).length > 0 || Object.keys(p.ccc || {}).length > 0;
+        }
+
+        function isUserActivelyEditing() {
+            const modalIds = ['cccMemberModal', 'cmcMemberModal', 'cccSubMemberModal', 'staffModal', 'healthMemberModal', 'smcMemberModal', 'statsRowModal', 'headerEditModal', 'sheetModal', 'cccClassPassModal', 'cccPasscodesModal'];
+            if (modalIds.some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) return true;
+            const act = document.activeElement;
+            if (act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA' || act.tagName === 'SELECT' || act.isContentEditable)) return true;
+            return false;
+        }
+
+        function updateInlineSyncBadges(state, customText = '') {
+            ['cccInlineSyncStatus', 'cmcInlineSyncStatus'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const isCmc = id === 'cmcInlineSyncStatus';
+                if (state === 'idle') {
+                    el.className = 'hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border';
+                    el.innerHTML = '';
+                    el.onclick = null;
+                    return;
+                }
+                if (state === 'pending' || state === 'saving') {
+                    el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300';
+                    el.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-600"></i> <span>${escapeHtml(customText || 'កំពុងរក្សាទុកចូល Sheet...')}</span>`;
+                    el.onclick = null;
+                    return;
+                }
+                if (state === 'saved') {
+                    const nowStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                    el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300';
+                    el.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> <span>បានរក្សាទុកចូល Sheet ✓ (${nowStr})</span>`;
+                    el.onclick = null;
+                    return;
+                }
+                if (state === 'error') {
+                    el.className = 'cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-red-50 text-red-700 border border-red-300 hover:bg-red-100';
+                    el.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>មិនទាន់រក្សាទុកចូល Sheet — ចុចរក្សាទុកម្ដងទៀត</span>`;
+                    el.onclick = () => isCmc ? saveCmcClassToGoogleSheet(false) : saveCccClassToGoogleSheet(false);
+                }
+            });
+        }
+
         function setSyncStatusUI(state, customText = '') {
+            updateInlineSyncBadges(state === 'pulling' ? 'idle' : state, customText);
             const pill = document.getElementById('sheetSyncStatusPill');
             if (!pill) return;
             if (state === 'idle') {
                 pill.className = 'hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border transition';
                 pill.innerHTML = '';
+                pill.onclick = null;
+                return;
+            }
+            if (state === 'pulling') {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-200 border border-sky-400/50 transition';
+                pill.innerHTML = `<i class="fa-solid fa-rotate fa-spin"></i> <span>${escapeHtml(customText || 'កំពុងទាញទិន្នន័យថ្មី...')}</span>`;
                 pill.onclick = null;
                 return;
             }
@@ -5937,6 +6001,13 @@ function doGet(e) {
                 pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${escapeHtml(customText || 'បរាជ័យ (រក្សាទុកក្នុងឧបករណ៍) — ចុចព្យាយាមម្ដងទៀត')}</span>`;
                 pill.onclick = () => retryDirtySync();
             }
+        }
+
+        function maybeRefreshFromSheet(minAgeMs = 15000) {
+            if (!googleSheetUrl || isSheetFetching || isSheetSaving) return;
+            if (hasAnyPendingSync() || isUserActivelyEditing()) return;
+            if (Date.now() - lastSheetPullAt < minAgeMs) return;
+            loadFromGoogleSheet(true);
         }
 
         function retryDirtySync() {
@@ -5961,11 +6032,29 @@ function doGet(e) {
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') flushPendingClassSaves(true);
+            if (document.visibilityState === 'hidden') {
+                flushPendingClassSaves(true);
+            } else if (document.visibilityState === 'visible') {
+                if (hasAnyPendingSync()) flushPendingClassSaves(false);
+                else maybeRefreshFromSheet(8000);
+            }
         });
         window.addEventListener('pagehide', () => {
             flushPendingClassSaves(true);
         });
+        window.addEventListener('online', () => {
+            if (hasAnyPendingSync()) flushPendingClassSaves(false);
+            else maybeRefreshFromSheet(5000);
+        });
+        // Periodic background sync: retry any failed pending saves every 15s, or pull fresh teacher updates every 30s when idle
+        setInterval(() => {
+            if (!googleSheetUrl || document.visibilityState === 'hidden') return;
+            if (hasAnyPendingSync() && !isSheetSaving) {
+                flushPendingClassSaves(false);
+            } else {
+                maybeRefreshFromSheet(30000);
+            }
+        }, 15000);
 
         function sha256Hex(ascii) {
             const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
@@ -6415,6 +6504,17 @@ function doGet(e) {
 
         // ==================== SAVE & SEARCH BY ACADEMIC YEAR ====================
         function saveCurrentAcademicYear() {
+            blurActiveEditable();
+            if (!isSheetAdminUnlocked()) {
+                if (currentActiveTab === 'ccc' && canEditActiveCccClass()) {
+                    saveCccClassToGoogleSheet(false);
+                    return;
+                }
+                if (currentActiveTab === 'cmc' && canEditActiveCmcClass()) {
+                    saveCmcClassToGoogleSheet(false);
+                    return;
+                }
+            }
             snapshotCurrentYear();
             academicYearsData[activeAcademicYear].lastSavedAt = new Date().toISOString();
             saveLocalCache();
@@ -6713,6 +6813,7 @@ function doGet(e) {
             if (tabName === 'table') renderStaffTable();
             if (tabName === 'cmc' && hasScannedData) renderCmcView();
             if (tabName === 'ccc' && hasScannedData) renderCccView();
+            maybeRefreshFromSheet(12000);
         }
 
         function unlockYearManually() {
@@ -8982,6 +9083,11 @@ function doGet(e) {
         function openCmcCompletionStatusModal() {
             renderCmcCompletionStatusModal();
             document.getElementById('cccStatusModal').classList.remove('hidden');
+            if (googleSheetUrl && !isSheetFetching && !hasAnyPendingSync()) {
+                loadFromGoogleSheet(true).then(() => {
+                    if (!document.getElementById('cccStatusModal').classList.contains('hidden')) renderActiveCompletionStatusModal();
+                });
+            }
         }
 
         async function saveCmcClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
@@ -9002,6 +9108,7 @@ function doGet(e) {
             saveLocalCache();
             renderCmcAccessUI();
 
+            isSheetSaving = true;
             setSyncStatusUI('saving', `កំពុងរក្សាទុក គ.គ.ថ ${targetClass}...`);
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ គ.គ.ថ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
@@ -9033,7 +9140,12 @@ function doGet(e) {
                 markClassPendingSave('cmc', targetClass);
                 markDirty('cmcClasses');
                 setSyncStatusUI('error');
-                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកបណ្ដោះអាសន្នក្នុងឧបករណ៍។', 'error');
+                if (!silent || (Date.now() - lastSilentSaveFailToastAt > 10000)) {
+                    lastSilentSaveFailToastAt = Date.now();
+                    showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍ ហើយនឹងព្យាយាមបញ្ជូនម្ដងទៀត។', 'error');
+                }
+            } finally {
+                isSheetSaving = false;
             }
         }
 
@@ -10064,6 +10176,11 @@ function doGet(e) {
         function openCccCompletionStatusModal() {
             renderCccCompletionStatusModal();
             document.getElementById('cccStatusModal').classList.remove('hidden');
+            if (googleSheetUrl && !isSheetFetching && !hasAnyPendingSync()) {
+                loadFromGoogleSheet(true).then(() => {
+                    if (!document.getElementById('cccStatusModal').classList.contains('hidden')) renderActiveCompletionStatusModal();
+                });
+            }
         }
 
         function closeCccCompletionStatusModal() {
@@ -10142,6 +10259,7 @@ function doGet(e) {
             saveLocalCache();
             renderCccAccessUI();
 
+            isSheetSaving = true;
             setSyncStatusUI('saving', `កំពុងរក្សាទុក ${targetClass}...`);
             if (!silent) showToast(`កំពុងរក្សាទុកទិន្នន័យ ${targetClass} ទៅ Google Sheet...`, 'info');
             try {
@@ -10173,7 +10291,12 @@ function doGet(e) {
                 markClassPendingSave('ccc', targetClass);
                 markDirty('cccClasses');
                 setSyncStatusUI('error');
-                if (!silent) showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកបណ្ដោះអាសន្នក្នុងឧបករណ៍។', 'error');
+                if (!silent || (Date.now() - lastSilentSaveFailToastAt > 10000)) {
+                    lastSilentSaveFailToastAt = Date.now();
+                    showToast('មិនអាចរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍ ហើយនឹងព្យាយាមបញ្ជូនម្ដងទៀត។', 'error');
+                }
+            } finally {
+                isSheetSaving = false;
             }
         }
 
@@ -12244,6 +12367,13 @@ function doGet(e) {
                 setSyncStatusUI('pending', 'កំពុងរក្សាទុកចូល Sheet...');
                 clearTimeout(autoSyncTimer);
                 autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true, activeCmcClass, true), 650);
+            } else {
+                // Non-Admin edited a school-wide tab that requires Admin auth to push to Sheet
+                setSyncStatusUI('error', 'រក្សាទុកតែក្នុងឧបករណ៍នេះ (ត្រូវការ Admin ដើម្បីបញ្ជូនទៅ Sheet)');
+                if (Date.now() - lastAdminWarnToastAt > 8000) {
+                    lastAdminWarnToastAt = Date.now();
+                    showToast('ទិន្នន័យផ្នែកនេះត្រូវបានរក្សាទុកតែលើឧបករណ៍នេះប៉ុណ្ណោះ! សូមចូល Admin (ភ្ជាប់ Google Sheet) ដើម្បីបញ្ជូនទៅ Sheet រួម។', 'error');
+                }
             }
         }
 
@@ -12315,6 +12445,7 @@ function doGet(e) {
                 payload.activeYearSnapshot = academicYearsData[activeAcademicYear];
             }
 
+            isSheetSaving = true;
             setSyncStatusUI('saving');
             try {
                 const res = await fetch(googleSheetUrl, {
@@ -12345,6 +12476,8 @@ function doGet(e) {
                 sectionsToSend.forEach(s => dirtySections.add(s));
                 setSyncStatusUI('error');
                 if (manual) showToast('មិនអាចភ្ជាប់ ឬរក្សាទុកទៅ Google Sheet បានទេ! ទិន្នន័យត្រូវបានរក្សាទុកក្នុងឧបករណ៍។', 'error');
+            } finally {
+                isSheetSaving = false;
             }
         }
         async function loadFromGoogleSheet(silent = false) {
@@ -12352,12 +12485,17 @@ function doGet(e) {
                 if (!silent) showToast('សូមបញ្ចូល URL ជាមុនសិន!', 'error');
                 return;
             }
+            if (isSheetFetching) return;
+            isSheetFetching = true;
             const hadDataBefore = !!(hasScannedData && staffList && staffList.length);
             const autoNotice = document.getElementById('sheetAutoLoadNotice');
             if (autoNotice && !hadDataBefore) autoNotice.classList.remove('hidden');
             if (!silent) showToast('កំពុងទាញទិន្នន័យពី Google Sheet...', 'info');
+            if (!hasAnyPendingSync()) setSyncStatusUI('pulling');
             try {
                 // Preserve any locally pending or newer class edits made on this device before Sheet overwrite
+                const prevSelectedCmc = activeCmcClass;
+                const prevSelectedCcc = activeCccClass;
                 const localPending = getPendingClassSaves();
                 const localYearSnap = JSON.parse(JSON.stringify({
                     cmcClasses: cmcClasses || {},
@@ -12367,6 +12505,7 @@ function doGet(e) {
 
                 const res = await fetch(googleSheetUrl);
                 const data = await res.json();
+                lastSheetPullAt = Date.now();
                 if (data.status === 'success') {
                     sheetApiVersion = Number(data.apiVersion) || 1;
                     let anyRepaired = false;
@@ -12468,8 +12607,17 @@ function doGet(e) {
                         markDirty('staff');
                     }
 
+                    // Keep the class the user was viewing selected during live background refresh
+                    if (prevSelectedCmc && cmcClasses && cmcClasses[prevSelectedCmc]) activeCmcClass = prevSelectedCmc;
+                    if (prevSelectedCcc && cccClasses && cccClasses[prevSelectedCcc]) activeCccClass = prevSelectedCcc;
+
                     updateSheetBadge(true);
-                    renderAll();
+                    if (!silent || !isUserActivelyEditing()) {
+                        renderAll();
+                    }
+                    if (!hasAnyPendingSync()) {
+                        setSyncStatusUI('saved', 'ទាញទិន្នន័យថ្មី ✓');
+                    }
                     if (!silent) {
                         closeSheetModal();
                         showToast('បានទាញទិន្នន័យពី Google Sheet ជោគជ័យ!', 'success');
@@ -12487,8 +12635,10 @@ function doGet(e) {
                     showToast('មិនអាចអានទិន្នន័យពី Sheet បានទេ!', 'error');
                 }
             } catch (e) {
+                if (!hasAnyPendingSync()) setSyncStatusUI('idle');
                 if (!silent) showToast('មានបញ្ហាក្នុងការទាញទិន្នន័យពី Google Sheet!', 'error');
             } finally {
+                isSheetFetching = false;
                 if (autoNotice) autoNotice.classList.add('hidden');
             }
         }
