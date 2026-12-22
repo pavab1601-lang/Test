@@ -9181,18 +9181,51 @@ function doGet(e) {
             });
         }
 
-        async function compactClassSnapshotForV1(classSnapshot) {
+        async function compactClassSnapshotForV1(classSnapshot, targetMaxChars = 46500) {
             const copy = JSON.parse(JSON.stringify(classSnapshot || {}));
-            const lists = [copy.advisors, copy.members, copy.candidates];
-            (copy.branches || []).forEach(b => { if (b && Array.isArray(b.members)) lists.push(b.members); });
-            for (const arr of lists) {
-                if (!Array.isArray(arr)) continue;
-                for (const item of arr) {
-                    if (item && typeof item.photo === 'string' && item.photo.startsWith('data:image/') && item.photo.length > 6000) {
-                        item.photo = await shrinkDataUrlPromise(item.photo, 150, 190, 0.52);
+            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
+
+            const shrinkAllImagesInObj = async (obj, maxW, maxH, q, minLen) => {
+                if (!obj || typeof obj !== 'object') return;
+                if (Array.isArray(obj)) {
+                    for (let i = 0; i < obj.length; i++) {
+                        if (typeof obj[i] === 'string' && obj[i].startsWith('data:image/') && obj[i].length > minLen) {
+                            obj[i] = await shrinkDataUrlPromise(obj[i], maxW, maxH, q);
+                        } else if (obj[i] && typeof obj[i] === 'object') {
+                            await shrinkAllImagesInObj(obj[i], maxW, maxH, q, minLen);
+                        }
+                    }
+                    return;
+                }
+                for (const k of Object.keys(obj)) {
+                    const v = obj[k];
+                    if (typeof v === 'string' && v.startsWith('data:image/') && v.length > minLen) {
+                        obj[k] = await shrinkDataUrlPromise(v, maxW, maxH, q);
+                    } else if (v && typeof v === 'object') {
+                        await shrinkAllImagesInObj(v, maxW, maxH, q, minLen);
                     }
                 }
+            };
+
+            // Pass 1: Moderate compression (160x200)
+            await shrinkAllImagesInObj(copy, 160, 200, 0.52, 4000);
+            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
+
+            // Pass 2: Drop redundant candidate base64 thumbnails (keep names/votes) + tighter org-chart photos (120x150)
+            if (Array.isArray(copy.candidates)) {
+                copy.candidates.forEach(c => {
+                    if (c && typeof c.photo === 'string' && c.photo.startsWith('data:image/')) c.photo = '';
+                });
             }
+            await shrinkAllImagesInObj(copy, 120, 150, 0.42, 2400);
+            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
+
+            // Pass 3: Compact thumbnail size matching on-screen card width (92x115)
+            await shrinkAllImagesInObj(copy, 92, 115, 0.35, 1400);
+            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
+
+            // Pass 4: Ultra-compact fit for classes with 15-20+ photos (68x85)
+            await shrinkAllImagesInObj(copy, 68, 85, 0.28, 900);
             return copy;
         }
 
