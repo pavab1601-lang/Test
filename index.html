@@ -434,26 +434,37 @@
                 flex: 1 1 auto !important;
                 display: flex !important;
                 flex-direction: column !important;
+                justify-content: space-between !important;
                 margin-top: 4px !important;
             }
             body.printing-stats #schoolStatsBannerArea table {
                 width: 100% !important;
-                height: 100% !important;
+                border-collapse: collapse !important;
                 font-size: 9px !important;
             }
-            body.printing-stats #schoolStatsBannerArea table th,
-            body.printing-stats #schoolStatsBannerArea table td {
+            body.printing-stats #schoolStatsBannerArea thead th {
                 padding: 2px 1px !important;
             }
+            body.printing-stats #schoolStatsBannerArea tbody td {
+                padding: 2px 1px !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
+                line-height: 1.15 !important;
+                vertical-align: middle !important;
+            }
+            body.printing-stats #schoolStatsBannerArea tbody td:first-child {
+                font-size: 10.5px !important;
+                padding: 2px 3px !important;
+            }
             body.printing-stats #schoolStatsBannerArea th[rowspan="4"].min-w-\[78px\] {
-                min-width: 56px !important;
-                width: 56px !important;
+                min-width: 58px !important;
+                width: 58px !important;
             }
             body.printing-stats #schoolStatsBannerArea th[rowspan="4"].w-\[36px\] {
                 width: 26px !important;
             }
             body.printing-stats #schoolStatsBannerArea tbody tr {
-                height: auto !important;
+                height: 46px !important;
             }
         }
     </style>
@@ -7552,13 +7563,13 @@ function doGet(e) {
             const tbody = document.getElementById('schoolStatsTableBody');
             if (!tbody) return;
             const nz = v => (Number(v) > 0 ? Number(v) : '');
-            const totalRows = Math.max(schoolStats.length, 6);
+            const totalRows = Math.max(schoolStats.length, 10);
             let html = '';
 
             for (let i = 0; i < totalRows; i++) {
                 const r = schoolStats[i];
                 if (!r) {
-                    html += `<tr onclick="openAddStatsRowModal()" class="h-7 bg-emerald-100/60 hover:bg-emerald-200/70 cursor-pointer">
+                    html += `<tr onclick="openAddStatsRowModal()" class="h-9 bg-emerald-100/60 hover:bg-emerald-200/70 cursor-pointer">
                         ${Array(43).fill('<td class="border border-emerald-700/30"></td>').join('')}
                     </tr>`;
                     continue;
@@ -7579,7 +7590,7 @@ function doGet(e) {
                     return `<td class="border border-emerald-700/30">${nz(d.t)}</td><td class="border border-emerald-700/30">${nz(d.f)}</td>`;
                 }).join('');
 
-                html += `<tr onclick="openEditStatsRowModal(${i})" class="h-8 bg-emerald-200/70 hover:bg-amber-100 cursor-pointer font-semibold text-slate-900">
+                html += `<tr onclick="openEditStatsRowModal(${i})" class="h-9 bg-emerald-200/70 hover:bg-amber-100 cursor-pointer font-semibold text-slate-900">
                     <td class="border border-emerald-700/40 px-1 whitespace-nowrap font-bold text-slate-950">${escapeHtml(r.year)}</td>
                     <td class="border border-emerald-700/40">${nz(r.buildings)}</td>
                     <td class="border border-emerald-700/40">${nz(r.rooms)}</td>
