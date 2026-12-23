@@ -7848,7 +7848,7 @@ function doGet(e) {
         function handleHealthPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
                 uploadCompressedPhotoToDrive(webp, 'health', (url, prevVal) => {
                     if (!prevVal || currentHealthPhoto === prevVal) {
                         currentHealthPhoto = url;
@@ -9181,8 +9181,33 @@ function doGet(e) {
             });
         }
 
-        async function compactClassSnapshotForV1(classSnapshot, targetMaxChars = 46500) {
+        function resolveStaffPhotoByName(name) {
+            const clean = String(name || '').trim();
+            if (!clean || !Array.isArray(staffList)) return '';
+            const found = staffList.find(s => s && String(s.name || '').trim() === clean && s.photo);
+            return found ? found.photo : '';
+        }
+
+        async function compactClassSnapshotForV1(classSnapshot, targetMaxChars = 48200) {
             const copy = JSON.parse(JSON.stringify(classSnapshot || {}));
+            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
+
+            // Step 1: Omit duplicate advisor photos already stored in StaffList (restored sharp on render)
+            if (Array.isArray(copy.advisors)) {
+                copy.advisors.forEach(adv => {
+                    if (adv && adv.photo && resolveStaffPhotoByName(adv.name)) {
+                        adv.photo = '';
+                    }
+                });
+            }
+            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
+
+            // Step 2: Drop redundant candidate base64 thumbnails (keep names/info/votes)
+            if (Array.isArray(copy.candidates)) {
+                copy.candidates.forEach(c => {
+                    if (c && typeof c.photo === 'string' && c.photo.startsWith('data:image/')) c.photo = '';
+                });
+            }
             if (JSON.stringify(copy).length <= targetMaxChars) return copy;
 
             const shrinkAllImagesInObj = async (obj, maxW, maxH, q, minLen) => {
@@ -9207,25 +9232,18 @@ function doGet(e) {
                 }
             };
 
-            // Pass 1: Moderate compression (160x200)
-            await shrinkAllImagesInObj(copy, 160, 200, 0.52, 4000);
-            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
-
-            // Pass 2: Drop redundant candidate base64 thumbnails (keep names/votes) + tighter org-chart photos (120x150)
-            if (Array.isArray(copy.candidates)) {
-                copy.candidates.forEach(c => {
-                    if (c && typeof c.photo === 'string' && c.photo.startsWith('data:image/')) c.photo = '';
-                });
+            const tiers = [
+                [260, 325, 0.72, 6500],
+                [220, 275, 0.68, 5000],
+                [190, 238, 0.64, 4000],
+                [160, 200, 0.58, 3000],
+                [136, 170, 0.52, 2200],
+                [112, 140, 0.46, 1600]
+            ];
+            for (const [w, h, q, minLen] of tiers) {
+                await shrinkAllImagesInObj(copy, w, h, q, minLen);
+                if (JSON.stringify(copy).length <= targetMaxChars) return copy;
             }
-            await shrinkAllImagesInObj(copy, 120, 150, 0.42, 2400);
-            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
-
-            // Pass 3: Compact thumbnail size matching on-screen card width (92x115)
-            await shrinkAllImagesInObj(copy, 92, 115, 0.35, 1400);
-            if (JSON.stringify(copy).length <= targetMaxChars) return copy;
-
-            // Pass 4: Ultra-compact fit for classes with 15-20+ photos (68x85)
-            await shrinkAllImagesInObj(copy, 68, 85, 0.28, 900);
             return copy;
         }
 
@@ -9278,15 +9296,15 @@ function doGet(e) {
             try {
                 let classSnapshot = JSON.parse(JSON.stringify(localCls));
                 classSnapshot.lastSheetSavedAt = nowIso;
-                if (sheetApiVersion < 2 && JSON.stringify(classSnapshot).length > 47000) {
-                    classSnapshot = await compactClassSnapshotForV1(classSnapshot);
+                if (sheetApiVersion < 2 && JSON.stringify(classSnapshot).length > 48200) {
+                    classSnapshot = await compactClassSnapshotForV1(classSnapshot, 48200);
                 }
                 let resJson;
                 try {
                     resJson = await postClassPayload(classSnapshot);
                 } catch (firstErr) {
                     if (/50000\s*characters/i.test(String(firstErr && firstErr.message || ''))) {
-                        const ultraCompact = await compactClassSnapshotForV1(classSnapshot);
+                        const ultraCompact = await compactClassSnapshotForV1(classSnapshot, 42000);
                         resJson = await postClassPayload(ultraCompact);
                     } else {
                         throw firstErr;
@@ -9612,7 +9630,7 @@ function doGet(e) {
         function handleCmcPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
                 uploadCompressedPhotoToDrive(webp, 'cmc', (url, prevVal) => {
                     if (!prevVal || currentCmcPhoto === prevVal) {
                         currentCmcPhoto = url;
@@ -11242,12 +11260,21 @@ function doGet(e) {
                         ${src ? `<img src="${src}" class="w-full h-full object-cover">` : `<i class="fa-solid ${icon} text-2xl text-slate-400"></i>`}
                     </div>
                 </div>`;
-            const personCard = (type, idx, m, o = {}) => `
+            const personCard = (type, idx, m, o = {}) => {
+                let displayPhoto = m.photo || '';
+                if (type === 'advisor') {
+                    const staffPhoto = resolveStaffPhotoByName(m.name);
+                    if (staffPhoto && (!displayPhoto || (displayPhoto.startsWith('data:image/') && staffPhoto.length > displayPhoto.length))) {
+                        displayPhoto = staffPhoto;
+                    }
+                }
+                return `
                 <div onclick="openCccMemberModal('${type}', ${idx})" class="ccc-person cursor-pointer select-none flex flex-col items-center text-center" style="width:${o.w || '128px'}">
-                    ${photoBox(m.photo, o.icon || 'fa-user', o.pw || 92, o.ph || 116)}
+                    ${photoBox(displayPhoto, o.icon || 'fa-user', o.pw || 92, o.ph || 116)}
                     <p class="font-moul text-[12px] leading-snug text-blue-700 mt-1.5 w-full break-words" style="${o.nameMinH ? 'min-height:' + o.nameMinH + ';' : ''}">${escapeHtml(m.name || '................')}</p>
                     <p class="font-bold text-[11px] leading-snug text-slate-900 mt-0.5 w-full" style="${o.roleMinH ? 'min-height:' + o.roleMinH + ';' : ''}">${escapeHtml(m.role || '')}</p>
                 </div>`;
+            };
             const downArrow = `
                 <svg width="18" height="22" viewBox="0 0 18 22" class="block shrink-0">
                     <line x1="9" y1="0" x2="9" y2="12" stroke="${LINE}" stroke-width="4"></line>
@@ -11416,6 +11443,12 @@ function doGet(e) {
             document.getElementById('cccNameInput').value = m.name || '';
             document.getElementById('cccRoleInput').value = m.role || '';
             currentCccPhoto = m.photo || '';
+            if (type === 'advisor') {
+                const sp = resolveStaffPhotoByName(m.name);
+                if (sp && (!currentCccPhoto || (currentCccPhoto.startsWith('data:image/') && sp.length > currentCccPhoto.length))) {
+                    currentCccPhoto = sp;
+                }
+            }
             updateCccPhotoUI();
             document.getElementById('cccStaffPickerWrap').classList.toggle('hidden', type !== 'advisor');
             document.getElementById('cccStaffPicker').innerHTML = `<option value="">-- ជ្រើសរើសពីបញ្ជីបុគ្គលិក --</option>` +
@@ -11453,7 +11486,7 @@ function doGet(e) {
         function handleCccPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
                 uploadCompressedPhotoToDrive(webp, 'ccc', (url, prevVal) => {
                     if (!prevVal || currentCccPhoto === prevVal) {
                         currentCccPhoto = url;
@@ -12805,7 +12838,7 @@ function doGet(e) {
         function handleSmcPhotoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => compressImage(ev.target.result, 220, 280, webp => {
+            r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
                 uploadCompressedPhotoToDrive(webp, 'smc', (url, prevVal) => {
                     if (!prevVal || currentSmcPhoto === prevVal) {
                         currentSmcPhoto = url;
