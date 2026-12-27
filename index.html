@@ -552,6 +552,9 @@
                 <button type="button" id="navRefreshSheetBtn" onclick="loadFromGoogleSheet(false)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white shadow" title="ទាញទិន្នន័យថ្មីបំផុតពី Google Sheet (ដើម្បីឃើញទិន្នន័យដែលគ្រូផ្សេងទើបបំពេញ)">
                     <i class="fa-solid fa-arrows-rotate"></i> ទាញទិន្នន័យថ្មី
                 </button>
+                <button type="button" id="navRestoreBackupBtn" onclick="openRestoreHistoryModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow" title="ទាញទិន្នន័យចាស់មកវិញ ឬបោះបង់ការកែប្រែ/Upload ដែលច្រឡំ">
+                    <i class="fa-solid fa-clock-rotate-left"></i> ទាញទិន្នន័យចាស់មកវិញ
+                </button>
             </div>
         </div>
     </header>
@@ -620,6 +623,13 @@
                     </button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)">
+                    </label>
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -634,7 +644,7 @@
 
             <div class="no-print bg-blue-50 border border-blue-200 text-blue-800 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2">
                 <i class="fa-solid fa-circle-info text-blue-600"></i>
-                <span><strong>គន្លឹះ៖</strong> ចុចលើកាតបុគ្គលិកណាមួយដើម្បី <strong>ថតរូបផ្ទាល់ (Camera)</strong>, <strong>Upload រូបភាព</strong>, ឬ <strong>កែសម្រួលព័ត៌មាន</strong>។ រាល់ការកែប្រែនឹងរក្សាទុកក្នុង Google Sheet ដោយស្វ័យប្រវត្តិ!</span>
+                <span><strong>គន្លឹះ៖</strong> ចុចលើកាតបុគ្គលិកណាមួយដើម្បី <strong>ថតរូបផ្ទាល់ (Camera)</strong>, <strong>Upload រូបភាព</strong>, ឬ <strong>កែសម្រួលព័ត៌មាន</strong>។ ក្រោយ Upload Excel ឬកែសម្រួលរួច សូមចុច <strong>«រក្សាទុកទៅ Sheet ឥឡូវ»</strong> ដើម្បីរក្សាទុកចូល Google Sheet!</span>
             </div>
 
             <div class="overflow-x-auto pb-4">
@@ -872,6 +882,13 @@
                     </button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)">
+                    </label>
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -1162,6 +1179,13 @@
                     </label>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportStatsExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleStatsExcelUpload(event)">
+                    </label>
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -1350,6 +1374,13 @@
                     </label>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportDutyExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDutyExcelUpload(event)">
+                    </label>
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -1799,6 +1830,13 @@
                     </label>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportHealthExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleHealthExcelUpload(event)">
+                    </label>
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -2033,6 +2071,13 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportSmcExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleSmcExcelUpload(event)">
+                    </label>
                     <button onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -2533,6 +2578,13 @@
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span>ស្ថានភាពបំពេញចូល Sheet (<span id="cmcFilledCountText">0/0</span>)</span>
                     </button>
+                    <button type="button" onclick="exportCmcExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label onclick="if(!requireCmcClassEdit()){event.preventDefault();}" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleCmcExcelUpload(event)">
+                    </label>
                     <button type="button" id="cmcSaveToSheetBtn" onclick="saveCmcClassToGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
@@ -3156,6 +3208,13 @@
                         <i class="fa-solid fa-file-excel"></i> Upload បញ្ជីសិស្ស Excel
                         <input type="file" id="cccStudentExcelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleCccStudentExcelUpload(event)">
                     </label>
+                    <button type="button" onclick="exportCccStructureExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm" title="ទាញចេញ Excel រចនាសម្ព័ន្ធ និង ៨ អនុសាខា តាមទម្រង់ប្រព័ន្ធ">
+                        <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
+                    </button>
+                    <label onclick="if(activeCccSubView==='schoolLevel'){if(!requireCccAdminForAction()){event.preventDefault();}}else if(!requireCccClassEdit()){event.preventDefault();}" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer" title="Upload File Excel ទម្រង់ដូចទាញចេញ">
+                        <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleCccStructureExcelUpload(event)">
+                    </label>
                     <button type="button" id="cccAutoBranchBtn" onclick="openCccAutoBranchModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm" title="បំពេញ និងបែងចែកសមាជិកចូល ៨ អនុសាខាដោយស្វ័យប្រវត្តិ">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> Auto សមាជិក
                     </button>
@@ -3174,7 +3233,7 @@
                         <span id="cccSheetStatusPulse" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span>ស្ថានភាពបំពេញចូល Sheet (<span id="cccFilledCountText">0/0</span>)</span>
                     </button>
-                    <button type="button" id="cccSaveToSheetBtn" onclick="saveCccClassToGoogleSheet(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <button type="button" id="cccSaveToSheetBtn" onclick="saveActiveCccSectionToSheet()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
                     </button>
                     <span id="cccInlineSyncStatus" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border"></span>
@@ -3583,13 +3642,19 @@
                     <button onclick="openAddStaffModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-user-plus"></i> បន្ថែមបុគ្គលិក
                     </button>
-                    <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-file-excel"></i> នាំចេញ Excel
                     </button>
                     <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm cursor-pointer">
                         <i class="fa-solid fa-file-arrow-up"></i> Upload Excel
                         <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)">
                     </label>
+                    <button type="button" onclick="syncToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
+                    </button>
+                    <button type="button" onclick="openRestoreHistoryModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-clock-rotate-left"></i> ទាញទិន្នន័យចាស់មកវិញ
+                    </button>
                 </div>
             </div>
 
@@ -3623,9 +3688,14 @@
                             <i class="fa-solid fa-calendar-check mr-1"></i> កំពុងស្កេនសម្រាប់ឆ្នាំសិក្សា៖ <span id="pdfActiveYearLabel">២០២៥-២០២៦</span>
                         </span>
                     </div>
-                    <button type="button" onclick="resetCurrentYearToUnscanned()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold flex items-center gap-1.5">
-                        <i class="fa-solid fa-rotate-left"></i> សម្អាតទិន្នន័យឆ្នាំនេះ (ស្កេនឡើងវិញ)
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="syncToGoogleSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកទៅ Sheet ឥឡូវ
+                        </button>
+                        <button type="button" onclick="resetCurrentYearToUnscanned()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> សម្អាតទិន្នន័យឆ្នាំនេះ (ស្កេនឡើងវិញ)
+                        </button>
+                    </div>
                 </div>
 
                 <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-3xl mx-auto border border-red-200">
@@ -5735,6 +5805,51 @@ function doGet(e) {
         </div>
     </div>
 
+    <!-- ==================== MODAL 15: RESTORE OLD DATA / BACKUP HISTORY ==================== -->
+    <div id="restoreHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto max-h-[90vh] flex flex-col">
+            <div class="bg-gradient-to-r from-amber-600 to-orange-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left"></i> ទាញទិន្នន័យចាស់មកវិញ / ប្រវត្តិបម្រុងទុក
+                </h3>
+                <button type="button" onclick="closeRestoreHistoryModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-1 flex-1 min-w-[220px]">
+                        <p class="font-bold text-emerald-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-down text-emerald-600"></i> ត្រឡប់ទៅទិន្នន័យដើមនៅលើ Google Sheet
+                        </p>
+                        <p class="text-[11px] text-emerald-800 leading-relaxed">
+                            ប្រសិនបើអ្នកទើប Upload Excel ឬកែប្រែច្រឡំ ហើយ<strong>មិនទាន់បានចុច «រក្សាទុកទៅ Sheet ឥឡូវ»</strong> ចុចប៊ូតុងនេះដើម្បីលុបការកែច្រឡំ ហើយទាញទិន្នន័យចាស់ពី Google Sheet មកវិញភ្លាមៗ។
+                        </p>
+                    </div>
+                    <button type="button" onclick="discardLocalEditsAndReloadFromSheet()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-rotate-left"></i> បោះបង់ការកែ &amp; ទាញពី Sheet
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-history text-amber-600"></i> ប្រវត្តិទិន្នន័យចាស់ដែលបានរក្សាទុកស្វ័យប្រវត្តិ
+                    </span>
+                    <button type="button" onclick="createManualBackupCheckpoint()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-bookmark"></i> រក្សាទុកចំណុចបច្ចុប្បន្នទុកជាបម្រុង
+                    </button>
+                </div>
+
+                <div id="restoreHistoryList" class="space-y-2 max-h-[42vh] overflow-y-auto pr-1"></div>
+
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-[11px] text-blue-900 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-blue-600 shrink-0"></i>
+                    <span>ក្រោយស្ដារទិន្នន័យចាស់មកវិញរួច សូមពិនិត្យមើលឱ្យច្បាស់ រួចចុច <strong>«រក្សាទុកទៅ Sheet ឥឡូវ»</strong> ប្រសិនបើអ្នកចង់បញ្ជូនទិន្នន័យចាស់នោះទៅជំនួសក្នុង Google Sheet វិញ។</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4 text-center">
@@ -5928,6 +6043,35 @@ function doGet(e) {
         const dirtySections = new Set();
         const driveImageDataCache = {};
         const PENDING_CLASS_SAVES_KEY = 'talo_pending_class_saves_v1';
+        const DIRTY_SECTIONS_KEY = 'talo_dirty_sections_v1';
+        const IDB_HISTORY_KEY = 'talo_backup_history_v1';
+        const LOCAL_HISTORY_KEY = 'talo_backup_history_meta_v1';
+        let backupHistoryCache = [];
+        let lastCleanStateSnapshot = null;
+
+        function persistDirtySections() {
+            try {
+                localStorage.setItem(DIRTY_SECTIONS_KEY, JSON.stringify(Array.from(dirtySections)));
+            } catch (e) {}
+        }
+
+        function loadPersistedDirtySections() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(DIRTY_SECTIONS_KEY) || '[]');
+                dirtySections.clear();
+                if (Array.isArray(arr)) arr.forEach(k => { if (k) dirtySections.add(k); });
+            } catch (e) {}
+        }
+
+        function clearDirtySection(key) {
+            dirtySections.delete(key);
+            persistDirtySections();
+        }
+
+        function clearAllDirtySections() {
+            dirtySections.clear();
+            persistDirtySections();
+        }
 
         function getPendingClassSaves() {
             try {
@@ -5975,6 +6119,7 @@ function doGet(e) {
             if (!sectionOrList) return;
             const list = Array.isArray(sectionOrList) ? sectionOrList : [sectionOrList];
             list.forEach(k => { if (k) dirtySections.add(k); });
+            persistDirtySections();
         }
 
         function inferDirtySectionsFromTab() {
@@ -6023,7 +6168,13 @@ function doGet(e) {
                     el.onclick = null;
                     return;
                 }
-                if (state === 'pending' || state === 'saving') {
+                if (state === 'pending') {
+                    el.className = 'cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200';
+                    el.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-700"></i> <span>${escapeHtml(customText || 'មានការកែប្រែ — ចុច រក្សាទុកទៅ Sheet ឥឡូវ')}</span>`;
+                    el.onclick = () => isCmc ? saveCmcClassToGoogleSheet(false) : saveActiveCccSectionToSheet();
+                    return;
+                }
+                if (state === 'saving') {
                     el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300';
                     el.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-600"></i> <span>${escapeHtml(customText || 'កំពុងរក្សាទុកចូល Sheet...')}</span>`;
                     el.onclick = null;
@@ -6061,7 +6212,13 @@ function doGet(e) {
                 pill.onclick = null;
                 return;
             }
-            if (state === 'pending' || state === 'saving') {
+            if (state === 'pending') {
+                pill.className = 'cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/70 hover:bg-amber-500/40 transition';
+                pill.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> <span>${escapeHtml(customText || 'មិនទាន់រក្សាទុកចូល Sheet — ចុច «រក្សាទុកទៅ Sheet ឥឡូវ»')}</span>`;
+                pill.onclick = () => retryDirtySync();
+                return;
+            }
+            if (state === 'saving') {
                 pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/50 transition';
                 pill.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${escapeHtml(customText || 'កំពុងរក្សាទុក...')}</span>`;
                 pill.onclick = null;
@@ -6169,28 +6326,17 @@ function doGet(e) {
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                flushPendingClassSaves(true);
-            } else if (document.visibilityState === 'visible') {
-                if (hasAnyPendingSync()) flushPendingClassSaves(false);
-                else maybeRefreshFromSheet(8000);
+            if (document.visibilityState === 'visible') {
+                maybeRefreshFromSheet(8000);
             }
-        });
-        window.addEventListener('pagehide', () => {
-            flushPendingClassSaves(true);
         });
         window.addEventListener('online', () => {
-            if (hasAnyPendingSync()) flushPendingClassSaves(false);
-            else maybeRefreshFromSheet(5000);
+            maybeRefreshFromSheet(5000);
         });
-        // Periodic background sync: retry any failed pending saves every 15s, or pull fresh teacher updates every 15s when idle
+        // Periodic background refresh only (never auto-pushes unsaved local edits to Google Sheet)
         setInterval(() => {
             if (!googleSheetUrl || document.visibilityState === 'hidden') return;
-            if (hasAnyPendingSync() && !isSheetSaving) {
-                flushPendingClassSaves(false);
-            } else {
-                maybeRefreshFromSheet(15000);
-            }
+            maybeRefreshFromSheet(15000);
         }, 15000);
 
         function sha256Hex(ascii) {
@@ -6295,6 +6441,188 @@ function doGet(e) {
             } catch (e) {
                 return null;
             }
+        }
+
+        function buildCurrentStateBundle() {
+            snapshotCurrentYear();
+            return {
+                config: schoolConfig,
+                stats: schoolStats,
+                activeAcademicYear,
+                academicYearsList,
+                academicYearsData,
+                sortTeachersByGrade,
+                savedTimestamp: Date.now()
+            };
+        }
+
+        function stripPhotosForLocalBackup(bundle) {
+            const copy = JSON.parse(JSON.stringify(bundle || {}));
+            if (copy.config) { copy.config.logo = ''; copy.config.mottoImage = ''; copy.config.bgImage = ''; }
+            Object.values(copy.academicYearsData || {}).forEach(y => {
+                if (!y || typeof y !== 'object') return;
+                (y.staffList || []).forEach(s => { if (s) s.photo = ''; });
+                (y.healthCommittee || []).forEach(m => { if (m) m.photo = ''; });
+                (y.smcCommittee || []).forEach(m => { if (m) m.photo = ''; });
+                (y.smcCandidates || []).forEach(c => { if (c) c.photo = ''; });
+                Object.values(y.cmcClasses || {}).forEach(c => (c.members || []).forEach(m => { if (m) m.photo = ''; }));
+                Object.values(y.cccClasses || {}).forEach(c => {
+                    (c.advisors || []).forEach(m => { if (m) m.photo = ''; });
+                    (c.members || []).forEach(m => { if (m) m.photo = ''; });
+                });
+            });
+            return copy;
+        }
+
+        async function idbSaveBackupHistory(list) {
+            try {
+                const db = await openStateDB();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put(list, IDB_HISTORY_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = (e) => reject(e.target.error);
+                });
+            } catch (e) {}
+            try {
+                const lite = (list || []).slice(0, 6).map(item => ({ ...item, state: stripPhotosForLocalBackup(item.state) }));
+                localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(lite));
+            } catch (e) {}
+        }
+
+        async function idbLoadBackupHistory() {
+            try {
+                const db = await openStateDB();
+                const res = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(IDB_HISTORY_KEY);
+                    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+                    req.onerror = (e) => reject(e.target.error);
+                });
+                if (res && res.length) return res;
+            } catch (e) {}
+            try {
+                const raw = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || '[]');
+                return Array.isArray(raw) ? raw : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function updateCleanBaselineSnapshot() {
+            try {
+                lastCleanStateSnapshot = JSON.parse(JSON.stringify(buildCurrentStateBundle()));
+            } catch (e) {}
+        }
+
+        function captureBackupSnapshot(label = 'បម្រុងទុកទិន្នន័យ', stateOverride = null) {
+            try {
+                const stateObj = stateOverride ? JSON.parse(JSON.stringify(stateOverride)) : JSON.parse(JSON.stringify(buildCurrentStateBundle()));
+                const yrData = (stateObj.academicYearsData || {})[stateObj.activeAcademicYear] || {};
+                const staffCount = Array.isArray(yrData.staffList) ? yrData.staffList.length : 0;
+                const entry = {
+                    id: 'bk-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    label: label || 'បម្រុងទុកទិន្នន័យ',
+                    createdAt: new Date().toISOString(),
+                    year: stateObj.activeAcademicYear || activeAcademicYear,
+                    staffCount,
+                    state: stateObj
+                };
+                backupHistoryCache = [entry, ...(backupHistoryCache || [])].slice(0, 12);
+                idbSaveBackupHistory(backupHistoryCache);
+                return entry;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        let lastAutoCaptureAt = 0;
+        function capturePreEditBackupOnce(label = 'មុនពេលកែសម្រួល') {
+            if (Date.now() - lastAutoCaptureAt < 12000) return;
+            lastAutoCaptureAt = Date.now();
+            captureBackupSnapshot(label, lastCleanStateSnapshot || null);
+        }
+
+        function renderRestoreHistoryList() {
+            const listEl = document.getElementById('restoreHistoryList');
+            if (!listEl) return;
+            const list = backupHistoryCache || [];
+            if (!list.length) {
+                listEl.innerHTML = `<div class="text-center py-6 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-slate-500 text-xs">មិនទាន់មានប្រវត្តិទិន្នន័យចាស់នៅឡើយទេ (ប្រព័ន្ធនឹងរក្សាទុកស្វ័យប្រវត្តិរាល់ពេល Upload ឬកែប្រែ)។</div>`;
+                return;
+            }
+            listEl.innerHTML = list.map((item, idx) => `
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-amber-50/60 p-3 flex flex-wrap items-center justify-between gap-2 transition">
+                    <div class="space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">#${toKhmerDigits(idx + 1)}</span>
+                            <span class="font-bold text-slate-900 text-xs">${escapeHtml(item.label)}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span><i class="fa-solid fa-clock text-slate-400 mr-1"></i>${escapeHtml(formatSavedTimestamp(item.createdAt))}</span>
+                            <span><i class="fa-solid fa-calendar text-blue-500 mr-1"></i>${escapeHtml(item.year || '-')}</span>
+                            <span><i class="fa-solid fa-users text-emerald-600 mr-1"></i>បុគ្គលិក ${toKhmerDigits(item.staffCount || 0)} នាក់</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="restoreBackupSnapshot('${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-clock-rotate-left"></i> ស្ដារមកវិញ
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openRestoreHistoryModal() {
+            renderRestoreHistoryList();
+            document.getElementById('restoreHistoryModal').classList.remove('hidden');
+        }
+
+        function closeRestoreHistoryModal() {
+            document.getElementById('restoreHistoryModal').classList.add('hidden');
+        }
+
+        function createManualBackupCheckpoint() {
+            captureBackupSnapshot('ចំណុចបម្រុងទុកដោយដៃ');
+            renderRestoreHistoryList();
+            showToast('បានរក្សាទុកចំណុចបម្រុងទុកបច្ចុប្បន្នជោគជ័យ!', 'success');
+        }
+
+        function restoreBackupSnapshot(backupId) {
+            const target = (backupHistoryCache || []).find(b => b.id === backupId);
+            if (!target || !target.state) {
+                showToast('រកមិនឃើញទិន្នន័យបម្រុងទុកនេះទេ!', 'error');
+                return;
+            }
+            const doRestore = () => {
+                captureBackupSnapshot('មុនពេលស្ដារទិន្នន័យចាស់');
+                const st = JSON.parse(JSON.stringify(target.state));
+                if (st.config) schoolConfig = { ...DEFAULT_SCHOOL_CONFIG, ...st.config };
+                if (Array.isArray(st.stats)) schoolStats = st.stats;
+                if (Array.isArray(st.academicYearsList) && st.academicYearsList.length) academicYearsList = st.academicYearsList;
+                if (st.academicYearsData && typeof st.academicYearsData === 'object') academicYearsData = st.academicYearsData;
+                if (st.activeAcademicYear) activeAcademicYear = st.activeAcademicYear;
+                if (typeof st.sortTeachersByGrade === 'boolean') sortTeachersByGrade = st.sortTeachersByGrade;
+                loadYearSnapshot(activeAcademicYear);
+                renderAll();
+                saveLocalCache();
+                markDirty(['staff', 'config', 'stats', 'healthCommittee', 'smcCommittee', 'smcCandidates', 'cmcClasses', 'cccClasses', 'academicYearsData']);
+                setSyncStatusUI('pending', 'បានស្ដារទិន្នន័យចាស់ — សូមចុច «រក្សាទុកទៅ Sheet ឥឡូវ»');
+                closeConfirmModal();
+                closeRestoreHistoryModal();
+                showToast(`បានស្ដារទិន្នន័យចាស់ (${target.label}) មកវិញជោគជ័យ! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» បើចង់រក្សាទុកទៅ Sheet។`, 'success');
+            };
+            document.getElementById('confirmMessage').textContent = `តើអ្នកចង់ទាញទិន្នន័យចាស់ «${target.label} (${formatSavedTimestamp(target.createdAt)})» មកជំនួសទិន្នន័យលើអេក្រង់បច្ចុប្បន្នមែនទេ?`;
+            document.getElementById('confirmOkBtn').onclick = doRestore;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        async function discardLocalEditsAndReloadFromSheet() {
+            if (!googleSheetUrl) { openSheetModal(); return; }
+            captureBackupSnapshot('មុនពេលបោះបង់ការកែ និងទាញពី Sheet');
+            clearAllDirtySections();
+            localStorage.removeItem(PENDING_CLASS_SAVES_KEY);
+            await loadFromGoogleSheet(false);
+            closeRestoreHistoryModal();
+            showToast('បានបោះបង់ការកែប្រែក្នុងឧបករណ៍ ហើយទាញទិន្នន័យដើមពី Google Sheet មកវិញរួចរាល់!', 'success');
         }
 
         function normalizeDigitsForSearch(text) {
@@ -6867,8 +7195,11 @@ function doGet(e) {
                 if (typeof idbState.sortTeachersByGrade === 'boolean') sortTeachersByGrade = idbState.sortTeachersByGrade;
             }
 
+            backupHistoryCache = await idbLoadBackupHistory();
+            loadPersistedDirtySections();
             loadYearSnapshot(activeAcademicYear);
             renderAll();
+            updateCleanBaselineSnapshot();
             switchTab('chart');
             setupDragAndDrop();
 
@@ -6881,9 +7212,13 @@ function doGet(e) {
                 }
             } catch (e) {}
 
-            // Auto-pull shared school data from Google Sheet so any phone or laptop sees live data immediately
+            // Auto-pull shared school data from Google Sheet only when no local unsaved changes are pending
             if (googleSheetUrl) {
-                loadFromGoogleSheet(true);
+                if (hasAnyPendingSync()) {
+                    setSyncStatusUI('pending', 'មានការកែប្រែមិនទាន់រក្សាទុក — ចុច «រក្សាទុកទៅ Sheet ឥឡូវ»');
+                } else {
+                    loadFromGoogleSheet(true);
+                }
             }
         });
 
@@ -9367,6 +9702,7 @@ function doGet(e) {
             };
 
             try {
+                if (lastCleanStateSnapshot) captureBackupSnapshot(`មុនពេលរក្សាទុក ${prefixLabel} ទៅ Sheet`, lastCleanStateSnapshot);
                 let classSnapshot = JSON.parse(JSON.stringify(localCls));
                 classSnapshot.lastSheetSavedAt = nowIso;
                 if (sheetApiVersion < 2 && JSON.stringify(classSnapshot).length > 48200) {
@@ -9386,9 +9722,10 @@ function doGet(e) {
                 if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
                 localCls.lastSheetSavedAt = resJson.savedAt || nowIso;
                 clearClassPendingSave(scope, targetClass);
-                dirtySections.delete(isCmc ? 'cmcClasses' : 'cccClasses');
+                clearDirtySection(isCmc ? 'cmcClasses' : 'cccClasses');
                 snapshotCurrentYear();
                 saveLocalCache();
+                updateCleanBaselineSnapshot();
                 if (isCmc) renderCmcAccessUI();
                 else renderCccAccessUI();
                 setSyncStatusUI('saved');
@@ -10504,6 +10841,14 @@ function doGet(e) {
 
         function closeCccSheetSavedPopup() {
             document.getElementById('cccSheetSavedModal').classList.add('hidden');
+        }
+
+        function saveActiveCccSectionToSheet() {
+            if (typeof activeCccSubView === 'string' && activeCccSubView === 'schoolLevel') {
+                syncToGoogleSheet(true);
+            } else {
+                saveCccClassToGoogleSheet(false);
+            }
         }
 
         async function saveCccClassToGoogleSheet(silent = false, targetClassOverride = null, useKeepalive = false) {
@@ -12259,6 +12604,7 @@ function doGet(e) {
         }
 
         function applyScannedStaffResult(parsedStaff, meta = {}) {
+            capturePreEditBackupOnce(meta.backupLabel || 'មុនពេលបញ្ចូលទិន្នន័យបុគ្គលិកថ្មី');
             if (meta.department && meta.department.trim()) schoolConfig.department = meta.department.trim();
             if (meta.office && meta.office.trim()) schoolConfig.office = meta.office.trim();
             if (meta.school && meta.school.trim()) schoolConfig.school = meta.school.trim();
@@ -12269,38 +12615,51 @@ function doGet(e) {
                     id: existing ? existing.id : `st-scan-${Date.now()}-${i}`,
                     code: s.code || '',
                     name: s.name || `បុគ្គលិកទី ${i + 1}`,
-                    dob: s.dob || '',
+                    dob: s.dob || (existing ? (existing.dob || '') : ''),
                     gender: s.gender === 'ស្រី' ? 'ស្រី' : 'ប្រុស',
-                    type: s.type || 'ក្របខ័ណ្ឌ',
-                    role: s.role || 'គ្រូបង្រៀន',
+                    type: s.type || (existing ? (existing.type || 'ក្របខ័ណ្ឌ') : 'ក្របខ័ណ្ឌ'),
+                    role: s.role || (existing ? (existing.role || 'គ្រូបង្រៀន') : 'គ្រូបង្រៀន'),
                     tier: inferTierFromRole(s.role, s.tier),
-                    status: s.status || 'បំរើការងារ',
-                    degree: s.degree || '',
+                    status: s.status || (existing ? (existing.status || 'បំរើការងារ') : 'បំរើការងារ'),
+                    degree: s.degree || (existing ? (existing.degree || '') : ''),
                     className: normalizeClassNameStandard(s.className || ''),
-                    students: Number(s.students) || 0,
-                    phone: s.phone || (existing ? existing.phone : ''),
-                    notes: s.notes || '',
-                    photo: existing ? (existing.photo || '') : ''
+                    students: s.students !== undefined ? (Number(s.students) || 0) : (existing ? (Number(existing.students) || 0) : 0),
+                    phone: s.phone || (existing ? (existing.phone || '') : ''),
+                    notes: s.notes !== undefined && s.notes !== '' ? s.notes : (existing ? (existing.notes || '') : ''),
+                    photo: existing ? (existing.photo || '') : '',
+                    shift1Female: existing ? (existing.shift1Female || 0) : 0,
+                    shift1Duration: existing ? (existing.shift1Duration || '') : '',
+                    shift2Class: existing ? (existing.shift2Class || '') : '',
+                    shift2Students: existing ? (existing.shift2Students || 0) : 0,
+                    shift2Female: existing ? (existing.shift2Female || 0) : 0,
+                    shift2Duration: existing ? (existing.shift2Duration || '') : ''
                 };
             });
 
             staffList = repairCorruptedStaffArray(mappedStaff).list;
             hasScannedData = true;
-            healthCommittee = buildDefaultHealthCommittee();
-            smcCommittee = buildSmcSlotsByCount(smcCandidateCount, smcCommittee);
-            smcCandidates = buildSmcCandidatesByCount(smcCandidateCount, []);
-            cmcClasses = {};
-            cccClasses = {};
+            if (!Array.isArray(healthCommittee) || !healthCommittee.some(m => m && m.name)) {
+                healthCommittee = buildDefaultHealthCommittee();
+            }
+            if (!Array.isArray(smcCommittee) || !smcCommittee.some(m => m && m.name)) {
+                smcCommittee = buildSmcSlotsByCount(smcCandidateCount, smcCommittee);
+            }
+            if (!Array.isArray(smcCandidates) || !smcCandidates.length) {
+                smcCandidates = buildSmcCandidatesByCount(smcCandidateCount, []);
+            }
+            if (!cmcClasses || typeof cmcClasses !== 'object') cmcClasses = {};
+            if (!cccClasses || typeof cccClasses !== 'object') cccClasses = {};
             initDefaultCmcClasses();
             initDefaultCccClasses();
 
             // Update or add schoolStats row for activeAcademicYear
-            const yrStats = computeStatsFromStaffList(activeAcademicYear, 2, 10);
+            const prevStatsRow = schoolStats.find(r => r.year === activeAcademicYear);
+            const yrStats = computeStatsFromStaffList(activeAcademicYear, prevStatsRow ? prevStatsRow.buildings : 2, prevStatsRow ? prevStatsRow.rooms : 10);
             const stIdx = schoolStats.findIndex(r => r.year === activeAcademicYear);
             if (stIdx >= 0) schoolStats[stIdx] = yrStats; else schoolStats.push(yrStats);
 
             renderAll();
-            triggerAutoSync();
+            triggerAutoSync(['staff', 'stats', 'config']);
         }
 
         async function scanPdfFile(file) {
@@ -12571,42 +12930,31 @@ function doGet(e) {
             showToast('បានចម្លងកូដ Apps Script រួចរាល់!', 'success');
         }
         function triggerAutoSync(sectionOrList = null) {
+            capturePreEditBackupOnce('មុនពេលកែប្រែទិន្នន័យ');
             saveLocalCache();
             if (!googleSheetUrl) return;
             const targetDirty = sectionOrList || inferDirtySectionsFromTab();
             const targetList = Array.isArray(targetDirty) ? targetDirty : [targetDirty];
 
-            // Fast atomic single-class path for BOTH Teachers and Admin editing CCC / CMC classes
+            // Manual-save mode: save locally as draft, NEVER auto-modify Google Sheet until user clicks «រក្សាទុកទៅ Sheet ឥឡូវ»
+            clearTimeout(autoSyncTimer);
             if (currentActiveTab === 'ccc' && activeCccSubView !== 'schoolLevel' && targetList.includes('cccClasses') && canEditActiveCccClass()) {
-                const clsToSave = activeCccClass;
-                markClassPendingSave('ccc', clsToSave);
-                setSyncStatusUI('pending', `កំពុងរក្សាទុក ${clsToSave}...`);
-                clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCccClassToGoogleSheet(true, clsToSave, false), 650);
+                markClassPendingSave('ccc', activeCccClass);
+                setSyncStatusUI('pending', `មានការកែប្រែ ${activeCccClass} — ចុច «រក្សាទុកទៅ Sheet ឥឡូវ»`);
                 return;
             }
             if (currentActiveTab === 'cmc' && targetList.includes('cmcClasses') && canEditActiveCmcClass()) {
-                const clsToSave = activeCmcClass;
-                markClassPendingSave('cmc', clsToSave);
-                setSyncStatusUI('pending', `កំពុងរក្សាទុក គ.គ.ថ ${clsToSave}...`);
-                clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => saveCmcClassToGoogleSheet(true, clsToSave, false), 650);
+                markClassPendingSave('cmc', activeCmcClass);
+                setSyncStatusUI('pending', `មានការកែប្រែ គ.គ.ថ ${activeCmcClass} — ចុច «រក្សាទុកទៅ Sheet ឥឡូវ»`);
                 return;
             }
 
             markDirty(targetList);
 
             if (isSheetAdminUnlocked()) {
-                setSyncStatusUI('pending', 'កំពុងរៀបចំរក្សាទុក...');
-                clearTimeout(autoSyncTimer);
-                autoSyncTimer = setTimeout(() => syncToGoogleSheet(false, false), 2500);
+                setSyncStatusUI('pending', 'មានការកែប្រែមិនទាន់រក្សាទុក — ចុច «រក្សាទុកទៅ Sheet ឥឡូវ»');
             } else {
-                // Non-Admin edited a school-wide tab that requires Admin auth to push to Sheet
-                setSyncStatusUI('error', 'រក្សាទុកតែក្នុងឧបករណ៍នេះ (ត្រូវការ Admin ដើម្បីបញ្ជូនទៅ Sheet)');
-                if (Date.now() - lastAdminWarnToastAt > 8000) {
-                    lastAdminWarnToastAt = Date.now();
-                    showToast('ទិន្នន័យផ្នែកនេះត្រូវបានរក្សាទុកតែលើឧបករណ៍នេះប៉ុណ្ណោះ! សូមចូល Admin (ភ្ជាប់ Google Sheet) ដើម្បីបញ្ជូនទៅ Sheet រួម។', 'error');
-                }
+                setSyncStatusUI('pending', 'បានកែប្រែលើឧបករណ៍ (ត្រូវការ Admin ចុច «រក្សាទុកទៅ Sheet ឥឡូវ»)');
             }
         }
 
@@ -12685,6 +13033,7 @@ function doGet(e) {
             isSheetSaving = true;
             setSyncStatusUI('saving');
             try {
+                if (lastCleanStateSnapshot) captureBackupSnapshot('មុនពេលរក្សាទុកទៅ Google Sheet', lastCleanStateSnapshot);
                 const res = await fetchSheetWithFallback({
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -12697,12 +13046,14 @@ function doGet(e) {
                 }
                 if (resJson.apiVersion) sheetApiVersion = Number(resJson.apiVersion) || sheetApiVersion;
                 finalSections.forEach(s => dirtySections.delete(s));
+                persistDirtySections();
                 if (finalSections.includes('cmcClasses') || !finalUsePartial) {
                     Object.keys(cmcClasses || {}).forEach(c => clearClassPendingSave('cmc', c));
                 }
                 if (finalSections.includes('cccClasses') || !finalUsePartial) {
                     Object.keys(cccClasses || {}).forEach(c => clearClassPendingSave('ccc', c));
                 }
+                updateCleanBaselineSnapshot();
                 setSyncStatusUI('saved');
                 if (manual) {
                     showToast(finalUsePartial
@@ -12852,6 +13203,7 @@ function doGet(e) {
                         renderAll();
                     }
                     if (!hasAnyPendingSync()) {
+                        updateCleanBaselineSnapshot();
                         setSyncStatusUI('saved', 'ទាញទិន្នន័យថ្មី ✓');
                     }
                     if (!silent) {
@@ -12859,14 +13211,6 @@ function doGet(e) {
                         showToast('បានទាញទិន្នន័យពី Google Sheet ជោគជ័យ!', 'success');
                     } else if (!hadDataBefore && hasScannedData) {
                         showToast('បានផ្ទុកទិន្នន័យសាលាពី Google Sheet រួចរាល់!', 'success');
-                    }
-                    if (hasPendingToFlush) {
-                        setTimeout(() => flushPendingClassSaves(false), 300);
-                    }
-                    if (anyRepaired && !hasAutoHealedStaff && isSheetAdminUnlocked() && sheetApiVersion >= 2) {
-                        hasAutoHealedStaff = true;
-                        markDirty(['staff', 'activeYearMeta']);
-                        syncToGoogleSheet(false);
                     }
                 } else if (!silent) {
                     showToast('មិនអាចអានទិន្នន័យពី Sheet បានទេ!', 'error');
@@ -13105,8 +13449,9 @@ function doGet(e) {
                     showToast('រកមិនឃើញឈ្មោះបុគ្គលិកក្នុងឯកសារ Excel នេះទេ!', 'error');
                     return;
                 }
-                applyScannedStaffResult(parsed);
-                showToast(`បាន Upload ឯកសារ Excel (${toKhmerDigits(parsed.length)} នាក់) ជោគជ័យ!`, 'success');
+                captureBackupSnapshot('មុនពេល Upload Excel បញ្ជីបុគ្គលិក');
+                applyScannedStaffResult(parsed, { backupLabel: 'មុនពេល Upload Excel បញ្ជីបុគ្គលិក' });
+                showToast(`បាន Upload ឯកសារ Excel (${toKhmerDigits(parsed.length)} នាក់)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុកចូល Sheet។`, 'success');
             } catch (err) {
                 showToast('មានបញ្ហាក្នុងការអានឯកសារ Excel៖ ' + (err.message || err), 'error');
             }
@@ -13114,6 +13459,468 @@ function doGet(e) {
 
         function exportStaffCSV() {
             exportToExcel();
+        }
+
+        // ==================== ROUND-TRIP EXCEL EXPORT & UPLOAD FOR ALL SECTIONS ====================
+        function preservePhotoByName(name, ...candidateLists) {
+            const clean = String(name || '').trim();
+            if (!clean) return '';
+            for (const list of candidateLists) {
+                if (!Array.isArray(list)) continue;
+                const found = list.find(x => x && String(x.name || '').trim() === clean && x.photo);
+                if (found) return found.photo;
+            }
+            return resolveStaffPhotoByName(clean);
+        }
+
+        // 1) School Statistics Excel (Export & Upload)
+        function exportStatsExcel() {
+            if (!window.XLSX) { showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error'); return; }
+            const rows = (schoolStats || []).map(r => {
+                const rowObj = {
+                    'ឆ្នាំសិក្សា': r.year || '',
+                    'ចំនួនអគារ': Number(r.buildings) || 0,
+                    'ចំនួនបន្ទប់': Number(r.rooms) || 0
+                };
+                GRADE_KEYS.forEach(g => {
+                    const gd = (r.grades && r.grades[g.key]) || {};
+                    rowObj[`${g.label}-ថ្នាក់`] = Number(gd.cls) || 0;
+                    rowObj[`${g.label}-សិស្សសរុប`] = Number(gd.st) || 0;
+                    rowObj[`${g.label}-ស្រី`] = Number(gd.f) || 0;
+                });
+                STAFF_STAT_KEYS.forEach(k => {
+                    const sd = (r.staff && r.staff[k.key]) || {};
+                    rowObj[`${k.label}-សរុប`] = Number(sd.t) || 0;
+                    rowObj[`${k.label}-ស្រី`] = Number(sd.f) || 0;
+                });
+                return rowObj;
+            });
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'ឆ្នាំសិក្សា': activeAcademicYear, 'ចំនួនអគារ': 2, 'ចំនួនបន្ទប់': 10 }]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'ស្ថិតិសាលា');
+            XLSX.writeFile(wb, `ស្ថិតិអគារ_បន្ទប់_សិស្ស_${activeAcademicYear}.xlsx`);
+            showToast('បាននាំចេញ Excel ស្ថិតិសាលាជោគជ័យ!', 'success');
+        }
+
+        async function handleStatsExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file || !window.XLSX) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                const parsed = rows.map(r => {
+                    const yr = String(r['ឆ្នាំសិក្សា'] || r['Year'] || '').trim();
+                    if (!yr) return null;
+                    const grades = {};
+                    GRADE_KEYS.forEach(g => {
+                        grades[g.key] = {
+                            cls: Number(r[`${g.label}-ថ្នាក់`]) || 0,
+                            st: Number(r[`${g.label}-សិស្សសរុប`]) || 0,
+                            f: Number(r[`${g.label}-ស្រី`]) || 0
+                        };
+                    });
+                    const staff = {};
+                    STAFF_STAT_KEYS.forEach(k => {
+                        staff[k.key] = {
+                            t: Number(r[`${k.label}-សរុប`]) || 0,
+                            f: Number(r[`${k.label}-ស្រី`]) || 0
+                        };
+                    });
+                    return { year: yr, buildings: Number(r['ចំនួនអគារ']) || 0, rooms: Number(r['ចំនួនបន្ទប់']) || 0, grades, staff };
+                }).filter(Boolean);
+                if (!parsed.length) { showToast('មិនមានទិន្នន័យឆ្នាំសិក្សាក្នុង Excel នេះទេ!', 'error'); return; }
+                captureBackupSnapshot('មុនពេល Upload Excel ស្ថិតិសាលា');
+                schoolStats = parsed;
+                hasScannedData = true;
+                renderSchoolStats();
+                triggerAutoSync('stats');
+                showToast(`បាន Upload Excel ស្ថិតិ (${toKhmerDigits(parsed.length)} ជួរ)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុក។`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអាន Excel ស្ថិតិ៖ ' + (err.message || err), 'error');
+            }
+        }
+
+        // 2) Duty Allocation Excel (Export & Upload)
+        function exportDutyExcel() {
+            if (!window.XLSX) { showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error'); return; }
+            const sortedStaff = staffList
+                .map((staff, originalIdx) => ({ staff, originalIdx, sortKey: getDutyStaffSortKey(staff) }))
+                .sort((a, b) => (a.sortKey - b.sortKey) || (a.originalIdx - b.originalIdx))
+                .map(item => item.staff);
+            const rows = sortedStaff.map((s, idx) => ({
+                'ល.រ': idx + 1,
+                'អត្តលេខ': s.code || '',
+                'គោត្តនាម និងនាម': s.name || '',
+                'ភេទ': s.gender || '',
+                'ប្រភេទ': s.type || '',
+                'តួនាទី': s.role || '',
+                'ថ្នាក់វេនទី១': s.className || '',
+                'សិស្សវេនទី១សរុប': Number(s.students) || 0,
+                'សិស្សវេនទី១ស្រី': Number(s.shift1Female) || 0,
+                'រយៈពេលវេនទី១': s.shift1Duration || '',
+                'ថ្នាក់វេនទី២': s.shift2Class || '',
+                'សិស្សវេនទី២សរុប': Number(s.shift2Students) || 0,
+                'សិស្សវេនទី២ស្រី': Number(s.shift2Female) || 0,
+                'រយៈពេលវេនទី២': s.shift2Duration || '',
+                'លេខទូរស័ព្ទ': s.phone || '',
+                'ផ្សេងៗ': s.notes || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'បំណែងចែកភារកិច្ច');
+            XLSX.writeFile(wb, `បំណែងចែកភារកិច្ច_${activeAcademicYear}.xlsx`);
+            showToast('បាននាំចេញ Excel បំណែងចែកភារកិច្ចជោគជ័យ!', 'success');
+        }
+
+        async function handleDutyExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file || !window.XLSX) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                const parsed = rows.map((r, i) => {
+                    const name = String(r['គោត្តនាម និងនាម'] || r['គោត្តនាម-នាម'] || r['ឈ្មោះ'] || '').trim();
+                    if (!name) return null;
+                    const code = String(r['អត្តលេខ'] || '').trim();
+                    const role = String(r['តួនាទី'] || 'គ្រូបង្រៀន').trim();
+                    const ex = staffList.find(x => (code && x.code === code) || x.name === name);
+                    return {
+                        id: ex ? ex.id : `st-duty-${Date.now()}-${i}`,
+                        code,
+                        name,
+                        gender: String(r['ភេទ'] || (ex ? ex.gender : 'ប្រុស')).trim(),
+                        dob: ex ? (ex.dob || '') : '',
+                        type: String(r['ប្រភេទ'] || (ex ? ex.type : 'ក្របខ័ណ្ឌ')).trim(),
+                        role,
+                        tier: inferTierFromRole(role, ex ? ex.tier : ''),
+                        status: ex ? (ex.status || 'បំរើការងារ') : 'បំរើការងារ',
+                        degree: ex ? (ex.degree || '') : '',
+                        className: normalizeClassNameStandard(String(r['ថ្នាក់វេនទី១'] || r['ថ្នាក់បង្រៀន'] || '').trim()),
+                        students: Number(r['សិស្សវេនទី១សរុប']) || 0,
+                        shift1Female: Number(r['សិស្សវេនទី១ស្រី']) || 0,
+                        shift1Duration: String(r['រយៈពេលវេនទី១'] || '').trim(),
+                        shift2Class: normalizeClassNameStandard(String(r['ថ្នាក់វេនទី២'] || '').trim()),
+                        shift2Students: Number(r['សិស្សវេនទី២សរុប']) || 0,
+                        shift2Female: Number(r['សិស្សវេនទី២ស្រី']) || 0,
+                        shift2Duration: String(r['រយៈពេលវេនទី២'] || '').trim(),
+                        phone: String(r['លេខទូរស័ព្ទ'] || (ex ? ex.phone : '') || '').trim(),
+                        notes: String(r['ផ្សេងៗ'] || '').trim(),
+                        photo: ex ? (ex.photo || '') : ''
+                    };
+                }).filter(Boolean);
+                if (!parsed.length) { showToast('រកមិនឃើញទិន្នន័យបុគ្គលិកក្នុង Excel នេះទេ!', 'error'); return; }
+                captureBackupSnapshot('មុនពេល Upload Excel បំណែងចែកភារកិច្ច');
+                staffList = parsed;
+                hasScannedData = true;
+                initDefaultCmcClasses();
+                initDefaultCccClasses();
+                renderAll();
+                triggerAutoSync(['staff', 'stats']);
+                showToast(`បាន Upload Excel បំណែងចែកភារកិច្ច (${toKhmerDigits(parsed.length)} នាក់)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុក។`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអាន Excel បំណែងចែកភារកិច្ច៖ ' + (err.message || err), 'error');
+            }
+        }
+
+        // 3) Health Committee Excel (Export & Upload)
+        function exportHealthExcel() {
+            if (!window.XLSX) { showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error'); return; }
+            const rows = (healthCommittee || []).map((m, i) => ({
+                'ល.រ': i + 1,
+                'តួនាទី': m.role || '',
+                'គោត្តនាម-នាម': m.name || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'គណៈកម្មការសុខភាព');
+            XLSX.writeFile(wb, `គណៈកម្មការសុខភាព_${activeAcademicYear}.xlsx`);
+            showToast('បាននាំចេញ Excel គណៈកម្មការសុខភាពជោគជ័យ!', 'success');
+        }
+
+        async function handleHealthExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file || !window.XLSX) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                if (!rows.length) { showToast('ឯកសារ Excel នេះមិនមានទិន្នន័យទេ!', 'error'); return; }
+                const prev = healthCommittee || [];
+                const parsed = rows.map((r, i) => {
+                    const role = String(r['តួនាទី'] || (prev[i] && prev[i].role) || 'សមាជិក').trim();
+                    const name = String(r['គោត្តនាម-នាម'] || r['គោត្តនាម និងនាម'] || r['ឈ្មោះ'] || '').trim();
+                    return { role, name, photo: preservePhotoByName(name, prev) };
+                });
+                captureBackupSnapshot('មុនពេល Upload Excel គណៈកម្មការសុខភាព');
+                healthCommittee = parsed;
+                hasScannedData = true;
+                renderHealthCommittee();
+                triggerAutoSync('healthCommittee');
+                showToast(`បាន Upload Excel គណៈកម្មការសុខភាព (${toKhmerDigits(parsed.length)} រូប)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុក។`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអាន Excel គណៈកម្មការសុខភាព៖ ' + (err.message || err), 'error');
+            }
+        }
+
+        // 4) SMC Committee Excel (Export & Upload)
+        function exportSmcExcel() {
+            if (!window.XLSX) { showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error'); return; }
+            const rows = (smcCommittee || []).map((m, i) => {
+                const cand = (smcCandidates && smcCandidates[i]) || {};
+                return {
+                    'ល.រ': i + 1,
+                    'តួនាទី': m.role || '',
+                    'តួនាទីបន្ថែម': m.subtitle || '',
+                    'គោត្តនាម-នាម': m.name || '',
+                    'ព័ត៌មានបេក្ខភាព': cand.info || m.role || '',
+                    'សំឡេងឆ្នោត': Number(cand.votes) || 0
+                };
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'គណៈកម្មការគ្រប់គ្រងសាលា');
+            XLSX.writeFile(wb, `រចនាសម្ព័ន្ធ_គគស_${activeAcademicYear}.xlsx`);
+            showToast('បាននាំចេញ Excel គ.គ.ស ជោគជ័យ!', 'success');
+        }
+
+        async function handleSmcExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file || !window.XLSX) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                if (!rows.length) { showToast('ឯកសារ Excel នេះមិនមានទិន្នន័យទេ!', 'error'); return; }
+                const prevCom = smcCommittee || [];
+                const prevCand = smcCandidates || [];
+                const nextCom = [];
+                const nextCand = [];
+                rows.forEach((r, i) => {
+                    const role = String(r['តួនាទី'] || (prevCom[i] && prevCom[i].role) || 'សមាជិក').trim();
+                    const subtitle = String(r['តួនាទីបន្ថែម'] || (prevCom[i] && prevCom[i].subtitle) || '').trim();
+                    const name = String(r['គោត្តនាម-នាម'] || r['គោត្តនាម និងនាម'] || r['ឈ្មោះ'] || '').trim();
+                    const photo = preservePhotoByName(name, prevCom, prevCand);
+                    nextCom.push({ role, subtitle, name, photo });
+                    nextCand.push({
+                        name: name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`,
+                        info: String(r['ព័ត៌មានបេក្ខភាព'] || role || '').trim(),
+                        votes: Number(r['សំឡេងឆ្នោត']) || 0,
+                        photo
+                    });
+                });
+                captureBackupSnapshot('មុនពេល Upload Excel គ.គ.ស');
+                smcCommittee = nextCom;
+                smcCandidates = nextCand;
+                smcCandidateCount = nextCom.length;
+                hasScannedData = true;
+                syncSmcAdminDocsFromMembers(true);
+                renderSmcCommittee();
+                renderSmcCandidatesEditor();
+                renderSmcBallot();
+                triggerAutoSync(['smcCommittee', 'smcCandidates', 'activeYearMeta']);
+                showToast(`បាន Upload Excel គ.គ.ស (${toKhmerDigits(nextCom.length)} រូប)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុក។`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអាន Excel គ.គ.ស៖ ' + (err.message || err), 'error');
+            }
+        }
+
+        // 5) CMC Class Excel (Export & Upload - Members + Action Plan)
+        function exportCmcExcel() {
+            if (!window.XLSX) { showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error'); return; }
+            const data = getActiveCmcData();
+            const memRows = (data.members || []).map((m, i) => ({
+                'ល.រ': i + 1,
+                'ក្រុម/ភាគី': m.group || '',
+                'តួនាទី': m.role || '',
+                'គោត្តនាម-នាម': m.name || '',
+                'ភេទ': m.gender || '',
+                'អាយុ': m.age || '',
+                'មុខងារបច្ចុប្បន្ន': m.currentJob || '',
+                'ភារកិច្ច': m.duty || ''
+            }));
+            const actRows = (data.activities || []).map((act, i) => {
+                const obj = { 'ល.រ': i + 1, 'សកម្មភាព': act.text || '' };
+                for (let m = 0; m < 10; m++) obj[`ខែ${m + 1}`] = (act.months && act.months[m]) ? '✓' : '';
+                return obj;
+            });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(memRows), 'សមាសភាព គ.គ.ថ');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(actRows), 'ផែនការសកម្មភាព');
+            XLSX.writeFile(wb, `គគថ_${activeCmcClass}_${activeAcademicYear}.xlsx`);
+            showToast(`បាននាំចេញ Excel គ.គ.ថ ${activeCmcClass} ជោគជ័យ!`, 'success');
+        }
+
+        async function handleCmcExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file || !window.XLSX) return;
+            if (!requireCmcClassEdit()) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const memSheet = wb.Sheets['សមាសភាព គ.គ.ថ'] || wb.Sheets[wb.SheetNames[0]];
+                const memRows = XLSX.utils.sheet_to_json(memSheet, { defval: '' });
+                if (!memRows.length) { showToast('មិនមានទិន្នន័យសមាសភាពក្នុង Excel នេះទេ!', 'error'); return; }
+                const data = getActiveCmcData();
+                const prevMem = data.members || [];
+                const nextMem = memRows.map((r, i) => {
+                    const name = String(r['គោត្តនាម-នាម'] || r['គោត្តនាម និងនាម'] || r['ឈ្មោះ'] || '').trim();
+                    const role = String(r['តួនាទី'] || (prevMem[i] && prevMem[i].role) || 'សមាជិក').trim();
+                    return {
+                        group: String(r['ក្រុម/ភាគី'] || (prevMem[i] && prevMem[i].group) || 'តំណាងមាតាបិតា').trim(),
+                        role,
+                        name,
+                        gender: String(r['ភេទ'] || (prevMem[i] && prevMem[i].gender) || 'ប្រុស').trim(),
+                        age: String(r['អាយុ'] || (prevMem[i] && prevMem[i].age) || '').trim(),
+                        currentJob: String(r['មុខងារបច្ចុប្បន្ន'] || role).trim(),
+                        duty: String(r['ភារកិច្ច'] || (prevMem[i] && prevMem[i].duty) || '').trim(),
+                        photo: preservePhotoByName(name, prevMem, data.candidates)
+                    };
+                });
+                captureBackupSnapshot(`មុនពេល Upload Excel គ.គ.ថ ${activeCmcClass}`);
+                data.members = nextMem;
+                data.memberCount = nextMem.length;
+                data.candidates = nextMem.map((m, i) => ({
+                    name: m.name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`,
+                    info: `${m.role} (${m.group})`,
+                    votes: (data.candidates && data.candidates[i] && Number(data.candidates[i].votes)) || 0,
+                    photo: m.photo || ''
+                }));
+                const actSheet = wb.Sheets['ផែនការសកម្មភាព'];
+                if (actSheet) {
+                    const actRows = XLSX.utils.sheet_to_json(actSheet, { defval: '' });
+                    if (actRows.length) {
+                        data.activities = actRows.map(ar => ({
+                            text: String(ar['សកម្មភាព'] || '').trim(),
+                            months: Array.from({ length: 10 }, (_, m) => !!String(ar[`ខែ${m + 1}`] || '').trim())
+                        })).filter(a => a.text);
+                    }
+                }
+                data.lastEditedAt = new Date().toISOString();
+                syncCmcAdminDocsFromMembers(true);
+                renderCmcView();
+                triggerAutoSync('cmcClasses');
+                showToast(`បាន Upload Excel គ.គ.ថ ${activeCmcClass} (${toKhmerDigits(nextMem.length)} រូប)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុក។`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអាន Excel គ.គ.ថ៖ ' + (err.message || err), 'error');
+            }
+        }
+
+        // 6) CCC Structure Excel (Export & Upload - Class Structure/Sub-branches OR School Level)
+        function exportCccStructureExcel() {
+            if (!window.XLSX) { showToast('មិនអាចផ្ទុកបណ្ណាល័យ Excel បានទេ!', 'error'); return; }
+            const wb = XLSX.utils.book_new();
+            if (activeCccSubView === 'schoolLevel') {
+                const sch = ensureCccSchoolLevelData();
+                const rows = (sch.members || []).map((m, i) => ({
+                    'ល.រ': i + 1,
+                    'តួនាទី': m.role || '',
+                    'គោត្តនាម-នាម': m.name || ''
+                }));
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'ក្រុមប្រឹក្សាកុមារសាលា');
+                XLSX.writeFile(wb, `ក្រុមប្រឹក្សាកុមារ_កម្រិតសាលារៀន_${activeAcademicYear}.xlsx`);
+                showToast('បាននាំចេញ Excel ក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀនជោគជ័យ!', 'success');
+                return;
+            }
+            const data = getActiveCccData();
+            const rows = [];
+            (data.advisors || []).forEach((a, i) => {
+                rows.push({ 'ប្រភេទ': 'គណៈគ្រប់គ្រង', 'ល.រ': i + 1, 'តួនាទី': a.role || '', 'គោត្តនាម-នាម': a.name || '', 'សមាជិកអនុសាខា': '' });
+            });
+            (data.members || []).forEach((m, i) => {
+                rows.push({
+                    'ប្រភេទ': 'គណៈកម្មាធិការ',
+                    'ល.រ': i + 1,
+                    'តួនាទី': m.role || '',
+                    'គោត្តនាម-នាម': m.name || '',
+                    'សមាជិកអនុសាខា': Array.isArray(m.subMembers) ? m.subMembers.join('; ') : ''
+                });
+            });
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'រចនាសម្ព័ន្ធក្រុមប្រឹក្សា');
+            XLSX.writeFile(wb, `ក្រុមប្រឹក្សាកុមារ_${activeCccClass}_${activeAcademicYear}.xlsx`);
+            showToast(`បាននាំចេញ Excel ក្រុមប្រឹក្សាកុមារ ${activeCccClass} ជោគជ័យ!`, 'success');
+        }
+
+        async function handleCccStructureExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file || !window.XLSX) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                if (!rows.length) { showToast('ឯកសារ Excel នេះមិនមានទិន្នន័យទេ!', 'error'); return; }
+                if (activeCccSubView === 'schoolLevel') {
+                    if (!requireCccAdminForAction()) return;
+                    const sch = ensureCccSchoolLevelData();
+                    const prev = sch.members || [];
+                    captureBackupSnapshot('មុនពេល Upload Excel ក្រុមប្រឹក្សាកុមារកម្រិតសាលារៀន');
+                    sch.members = rows.map((r, i) => {
+                        const name = String(r['គោត្តនាម-នាម'] || r['គោត្តនាម និងនាម'] || r['ឈ្មោះ'] || '').trim();
+                        return {
+                            role: String(r['តួនាទី'] || (prev[i] && prev[i].role) || '').trim(),
+                            name,
+                            photo: preservePhotoByName(name, prev)
+                        };
+                    });
+                    renderCccSchoolLevelView();
+                    triggerAutoSync(['config', 'activeYearMeta']);
+                    showToast(`បាន Upload Excel កម្រិតសាលារៀន (${toKhmerDigits(sch.members.length)} រូប)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុក។`, 'success');
+                    return;
+                }
+                if (!requireCccClassEdit()) return;
+                const data = getActiveCccData();
+                const prevAdvisors = data.advisors || [];
+                const prevMembers = data.members || [];
+                const nextAdvisors = [];
+                const nextMembers = [];
+                rows.forEach((r, i) => {
+                    const kind = String(r['ប្រភេទ'] || '').trim();
+                    const role = String(r['តួនាទី'] || '').trim();
+                    const name = String(r['គោត្តនាម-នាម'] || r['គោត្តនាម និងនាម'] || r['ឈ្មោះ'] || '').trim();
+                    if (kind.includes('គណៈគ្រប់គ្រង')) {
+                        const ex = prevAdvisors[nextAdvisors.length];
+                        nextAdvisors.push({
+                            role: role || (ex && ex.role) || '',
+                            name,
+                            photo: preservePhotoByName(name, prevAdvisors)
+                        });
+                    } else {
+                        const ex = prevMembers[nextMembers.length];
+                        const rawSubs = String(r['សមាជិកអនុសាខា'] || '').split(/[;\n]+/).map(s => s.trim()).filter(Boolean);
+                        const idxMem = nextMembers.length;
+                        nextMembers.push({
+                            role: role || (ex && ex.role) || '',
+                            name,
+                            photo: preservePhotoByName(name, prevMembers, data.candidates),
+                            ...(idxMem >= 3 || rawSubs.length ? { subMembers: rawSubs } : {})
+                        });
+                    }
+                });
+                if (!nextMembers.length && !nextAdvisors.length) {
+                    showToast('ទម្រង់ Excel មិនត្រឹមត្រូវតាមឯកសារនាំចេញទេ!', 'error');
+                    return;
+                }
+                captureBackupSnapshot(`មុនពេល Upload Excel ក្រុមប្រឹក្សាកុមារ ${activeCccClass}`);
+                if (nextAdvisors.length) data.advisors = nextAdvisors;
+                if (nextMembers.length) {
+                    data.members = nextMembers;
+                    data.memberCount = nextMembers.length;
+                    data.candidates = nextMembers.map((m, i) => ({
+                        name: m.name || `បេក្ខភាពទី ${toKhmerDigits(i + 1)}`,
+                        info: m.role || 'សមាជិកក្រុមប្រឹក្សាកុមារ',
+                        votes: (data.candidates && data.candidates[i] && Number(data.candidates[i].votes)) || 0,
+                        photo: m.photo || ''
+                    }));
+                    if (nextMembers[0] && nextMembers[0].name) data.sigRightName = nextMembers[0].name;
+                }
+                data.lastEditedAt = new Date().toISOString();
+                renderCccView();
+                triggerAutoSync('cccClasses');
+                showToast(`បាន Upload Excel ${activeCccClass}! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុកចូល Sheet។`, 'success');
+            } catch (err) {
+                showToast('មានបញ្ហាក្នុងការអាន Excel ក្រុមប្រឹក្សាកុមារ៖ ' + (err.message || err), 'error');
+            }
         }
 
         function saveCccMember(e) {
@@ -13466,6 +14273,7 @@ function doGet(e) {
                 }
 
                 const data = getActiveCccData();
+                captureBackupSnapshot(`មុនពេល Upload បញ្ជីសិស្ស ${activeCccClass}`);
                 data.students = parsedStudents;
                 // Automatically distribute uploaded students into both the 8 section cards and the 8 sub-branches
                 populateCccBranchesFromNames(parsedStudents.map(st => st.name), { fillLeaders: true, shuffle: false, minRows: 8 });
@@ -13473,7 +14281,7 @@ function doGet(e) {
                 renderCccView();
                 saveLocalCache();
                 triggerAutoSync('cccClasses');
-                showToast(`បាន Upload បញ្ជីសិស្ស ${activeCccClass} (${toKhmerDigits(parsedStudents.length)} នាក់) និង Auto បែងចែកចូល ៨ អនុសាខាជោគជ័យ!`, 'success');
+                showToast(`បាន Upload បញ្ជីសិស្ស ${activeCccClass} (${toKhmerDigits(parsedStudents.length)} នាក់)! ចុច «រក្សាទុកទៅ Sheet ឥឡូវ» ដើម្បីរក្សាទុកចូល Sheet។`, 'success');
             } catch (err) {
                 showToast('មានបញ្ហាក្នុងការអានឯកសារ Excel៖ ' + (err.message || err), 'error');
             }
