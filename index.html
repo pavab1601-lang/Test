@@ -506,10 +506,10 @@
                 <button type="button" onclick="openYearSearchModal()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition flex items-center gap-1 shadow-sm" title="ស្វែងរក និងបើកមើលតាមឆ្នាំសិក្សានីមួយៗ">
                     <i class="fa-solid fa-magnifying-glass"></i> ស្វែងរកឆ្នាំ
                 </button>
-                <button type="button" onclick="openNewYearModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition flex items-center gap-1 shadow-sm" title="បង្កើតឆ្នាំសិក្សាថ្មី">
+                <button type="button" id="navNewYearBtn" onclick="openNewYearModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition flex items-center gap-1 shadow-sm" title="បង្កើតឆ្នាំសិក្សាថ្មី (សម្រាប់ Admin)">
                     <i class="fa-solid fa-plus"></i> ឆ្នាំសិក្សាថ្មី
                 </button>
-                <button type="button" onclick="deleteCurrentAcademicYear()" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-200 border border-red-400/40 text-xs transition" title="លុបឆ្នាំសិក្សានេះ">
+                <button type="button" id="navDeleteYearBtn" onclick="deleteCurrentAcademicYear()" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-200 border border-red-400/40 text-xs transition" title="លុបឆ្នាំសិក្សានេះ (ត្រូវបញ្ជាក់ពាក្យសម្ងាត់ Admin)">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
             </div>
@@ -558,6 +558,17 @@
 
     <!-- ==================== MAIN CONTENT ==================== -->
     <main class="max-w-[1440px] mx-auto px-3 sm:px-5 py-5 space-y-5">
+
+        <!-- ==================== SCHOOL-WIDE READ-ONLY NOTICE BANNER (FOR TEACHERS) ==================== -->
+        <div id="schoolReadOnlyNoticeBanner" class="no-print hidden bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl px-4 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-eye text-amber-600"></i>
+                <span><strong>ទម្រង់មើលតែប៉ុណ្ណោះ (គ្រូៗ)៖</strong> មានតែ <strong>Admin</strong> ប៉ុណ្ណោះដែលអាចកែប្រែទិន្នន័យនៅផ្ទាំងនេះបាន។ គ្រូៗអាចបំពេញទិន្នន័យតាមថ្នាក់នៅ <strong>«រចនាសម្ព័ន្ធ គ.គ.ថ»</strong> ឬ <strong>«គណៈកម្មាធិការប្រតិបត្តិក្រុមប្រឹក្សាកុមារ»</strong> ដោយប្រើលេខកូដថ្នាក់។</span>
+            </div>
+            <button type="button" onclick="openSheetModal()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0">
+                <i class="fa-solid fa-unlock-keyhole"></i> ចូល Admin ដើម្បីកែសម្រួល
+            </button>
+        </div>
 
         <!-- ==================== UNSCANNED EMPTY STATE GATE (SHOWN UNTIL PDF IS SCANNED) ==================== -->
         <div id="unscannedGateBanner" class="no-print hidden bg-white rounded-3xl shadow-md border-2 border-dashed border-amber-400 p-8 sm:p-12 max-w-2xl mx-auto text-center space-y-5 my-6">
@@ -3700,7 +3711,7 @@
                     ទម្លាក់ឯកសារ <strong>PDF បំណែងចែកភារកិច្ចបុគ្គលិកអប់រំ (ទោះជា File Scan ក៏អានបាន)</strong> ឬ <strong>រូបភាព (JPG/PNG)</strong> នៅទីនេះ ដើម្បីស្កេនទាញយកបញ្ជីបុគ្គលិក បង្កើតរចនាសម្ព័ន្ធគ្រប់ផ្ទាំង និងរក្សាទុកក្នុង <strong>Google Sheet</strong> ដោយស្វ័យប្រវត្តិ។
                 </p>
 
-                <div id="pdfDropZone" onclick="document.getElementById('pdfFileInput').click()" class="border-2 border-dashed border-blue-400 hover:border-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-8 cursor-pointer transition">
+                <div id="pdfDropZone" onclick="if(!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចស្កេន PDF បាន!')) return; document.getElementById('pdfFileInput').click();" class="border-2 border-dashed border-blue-400 hover:border-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-8 cursor-pointer transition">
                     <i class="fa-solid fa-cloud-arrow-up text-4xl text-blue-500 mb-3"></i>
                     <p class="font-semibold text-slate-700 text-sm">ចុចដើម្បីជ្រើសរើសឯកសារ PDF / File Scan ឬអូសទម្លាក់ទីនេះ</p>
                     <p class="text-xs text-slate-500 mt-1">គាំទ្រឯកសារបំណែងចែកភារកិច្ច (.pdf, .jpg, .png) — ប្រើ AI OCR សម្រាប់ File Scan</p>
@@ -5851,6 +5862,17 @@ function doGet(e) {
                 <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
             <p id="confirmMessage" class="text-sm font-semibold text-slate-800"></p>
+            <div id="confirmAdminPinWrap" class="hidden text-left bg-red-50 border border-red-200 rounded-xl p-3 space-y-1.5">
+                <label for="confirmAdminPinInput" class="block text-xs font-bold text-red-900">
+                    <i class="fa-solid fa-shield-halved mr-1"></i> បញ្ជាក់ពាក្យសម្ងាត់ Admin ដើម្បីលុប៖
+                </label>
+                <div class="relative">
+                    <input type="password" id="confirmAdminPinInput" placeholder="វាយពាក្យសម្ងាត់ Admin..." onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('confirmOkBtn').click();}" class="w-full px-3 py-2 pr-9 rounded-lg border border-red-300 bg-white text-xs font-mono outline-none focus:ring-2 focus:ring-red-500">
+                    <button type="button" onclick="const inp=document.getElementById('confirmAdminPinInput'); const show=inp.type==='password'; inp.type=show?'text':'password'; this.innerHTML=show?'<i class=\'fa-solid fa-eye-slash\'></i>':'<i class=\'fa-solid fa-eye\'></i>';" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+            </div>
             <div class="flex justify-center gap-2">
                 <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">បោះបង់</button>
                 <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">បញ្ជាក់ការលុប</button>
@@ -6899,7 +6921,98 @@ function doGet(e) {
             triggerAutoSync(['config', 'academicYearsData']);
         }
 
+        function requireAdminForEdit(customMsg) {
+            if (isSheetAdminUnlocked()) return true;
+            showToast(customMsg || 'មានតែ Admin ប៉ុណ្ណោះដែលអាចកែប្រែទិន្នន័យផ្នែកនេះបាន! គ្រូៗអាចមើល និងចូលកែតាមថ្នាក់ក្នុង គ.គ.ថ ឬ ក្រុមប្រឹក្សាកុមារ។', 'error');
+            return false;
+        }
+
+        function verifyAdminPasswordRaw(raw) {
+            if (!raw) return false;
+            const expectedHash = (schoolConfig.adminPassHash && String(schoolConfig.adminPassHash).length === 64)
+                ? String(schoolConfig.adminPassHash)
+                : DEFAULT_ADMIN_PASS_HASH;
+            return hashAdminPassword(String(raw).trim()) === expectedHash;
+        }
+
+        function confirmActionWithAdminPassword(message, onAuthorized) {
+            const msgEl = document.getElementById('confirmMessage');
+            const okBtn = document.getElementById('confirmOkBtn');
+            const pinWrap = document.getElementById('confirmAdminPinWrap');
+            const pinInp = document.getElementById('confirmAdminPinInput');
+            if (msgEl) msgEl.textContent = message;
+            if (pinWrap) pinWrap.classList.remove('hidden');
+            if (pinInp) {
+                pinInp.value = '';
+                pinInp.type = 'password';
+            }
+            if (okBtn) {
+                okBtn.onclick = () => {
+                    const raw = pinInp ? pinInp.value.trim() : '';
+                    if (!raw) {
+                        showToast('សូមបញ្ចូលពាក្យសម្ងាត់ Admin ជាមុនសិន!', 'error');
+                        if (pinInp) pinInp.focus();
+                        return;
+                    }
+                    if (!verifyAdminPasswordRaw(raw)) {
+                        showToast('ពាក្យសម្ងាត់ Admin មិនត្រឹមត្រូវទេ មិនអាចលុបបានឡើយ!', 'error');
+                        if (pinInp) { pinInp.focus(); pinInp.select(); }
+                        return;
+                    }
+                    onAuthorized();
+                };
+            }
+            document.getElementById('confirmModal').classList.remove('hidden');
+            if (pinInp) setTimeout(() => pinInp.focus(), 80);
+        }
+
+        function renderSchoolAccessUI() {
+            const isAdmin = isSheetAdminUnlocked();
+            const isSchoolWideTab = !['cmc', 'ccc'].includes(currentActiveTab);
+            const banner = document.getElementById('schoolReadOnlyNoticeBanner');
+            if (banner) {
+                banner.classList.toggle('hidden', isAdmin || !isSchoolWideTab);
+            }
+            const newYrBtn = document.getElementById('navNewYearBtn');
+            if (newYrBtn) newYrBtn.classList.toggle('opacity-55', !isAdmin);
+
+            const dutyYearInp = document.getElementById('dutyYearInput');
+            if (dutyYearInp) {
+                dutyYearInp.readOnly = !isAdmin;
+                dutyYearInp.classList.toggle('bg-slate-100', !isAdmin);
+            }
+
+            const smcRoot = document.getElementById('tab-smc');
+            if (smcRoot) {
+                smcRoot.querySelectorAll('.cmc-editable, [contenteditable]').forEach(el => {
+                    el.setAttribute('contenteditable', isAdmin ? 'true' : 'false');
+                });
+            }
+
+            const schoolWideIds = ['unscannedGateBanner', 'tab-chart', 'tab-schoolStruct', 'tab-schoolStats', 'tab-duty', 'tab-health', 'tab-smc', 'tab-table', 'tab-pdf'];
+            schoolWideIds.forEach(secId => {
+                const sec = document.getElementById(secId);
+                if (!sec) return;
+                sec.querySelectorAll('button, label').forEach(el => {
+                    const oc = el.getAttribute('onclick') || '';
+                    const isEditControl = (
+                        /openAdd|openHeaderEditModal|pullCurrentYear|autoFill|reset|syncSmcAdminDocs|unlockYearManually|syncToGoogleSheet|saveLocalOcrApiKey/.test(oc) ||
+                        !!el.querySelector('input[type="file"]')
+                    );
+                    if (isEditControl) {
+                        el.classList.toggle('opacity-55', !isAdmin);
+                    }
+                });
+                sec.querySelectorAll('select').forEach(sel => {
+                    if (sel.id === 'smcCandidateCountSelect') {
+                        sel.classList.toggle('opacity-60', !isAdmin);
+                    }
+                });
+            });
+        }
+
         function openNewYearModal() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចបង្កើតឆ្នាំសិក្សាថ្មីបាន!')) return;
             // Suggest next academic year automatically
             const suggestNext = () => {
                 const khMap = {'០':'0','១':'1','២':'2','៣':'3','៤':'4','៥':'5','៦':'6','៧':'7','៨':'8','៩':'9'};
@@ -6916,6 +7029,7 @@ function doGet(e) {
 
         function createNewAcademicYear(e) {
             e.preventDefault();
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចបង្កើតឆ្នាំសិក្សាថ្មីបាន!')) return;
             const yrName = document.getElementById('newAcademicYearInput').value.trim();
             if (!yrName) return;
             if (academicYearsList.includes(yrName)) {
@@ -6948,18 +7062,19 @@ function doGet(e) {
                 showToast('ត្រូវរក្សាទុកយ៉ាងតិច ១ ឆ្នាំសិក្សា!', 'error');
                 return;
             }
-            document.getElementById('confirmMessage').textContent = `តើអ្នកពិតជាចង់លុបឆ្នាំសិក្សា "${activeAcademicYear}" និងទិន្នន័យទាំងអស់ក្នុងឆ្នាំនេះមែនទេ?`;
-            document.getElementById('confirmOkBtn').onclick = () => {
-                delete academicYearsData[activeAcademicYear];
-                academicYearsList = academicYearsList.filter(y => y !== activeAcademicYear);
-                activeAcademicYear = academicYearsList[0];
-                loadYearSnapshot(activeAcademicYear);
-                closeConfirmModal();
-                renderAll();
-                showToast('បានលុបឆ្នាំសិក្សារួចរាល់!', 'info');
-                triggerAutoSync(['config', 'academicYearsData']);
-            };
-            document.getElementById('confirmModal').classList.remove('hidden');
+            confirmActionWithAdminPassword(
+                `តើអ្នកពិតជាចង់លុបឆ្នាំសិក្សា "${activeAcademicYear}" និងទិន្នន័យទាំងអស់ក្នុងឆ្នាំនេះមែនទេ?`,
+                () => {
+                    delete academicYearsData[activeAcademicYear];
+                    academicYearsList = academicYearsList.filter(y => y !== activeAcademicYear);
+                    activeAcademicYear = academicYearsList[0];
+                    loadYearSnapshot(activeAcademicYear);
+                    closeConfirmModal();
+                    renderAll();
+                    showToast('បានលុបឆ្នាំសិក្សារួចរាល់!', 'info');
+                    triggerAutoSync(['config', 'academicYearsData']);
+                }
+            );
         }
 
         // ==================== SAVE & SEARCH BY ACADEMIC YEAR ====================
@@ -6979,6 +7094,7 @@ function doGet(e) {
                 }
                 return;
             }
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចរក្សាទុកទិន្នន័យកម្រិតសាលាបាន! គ្រូៗសូមចូលតាមថ្នាក់ក្នុង គ.គ.ថ ឬ ក្រុមប្រឹក្សាកុមារ។')) return;
             snapshotCurrentYear();
             academicYearsData[activeAcademicYear].lastSavedAt = new Date().toISOString();
             saveLocalCache();
@@ -7021,21 +7137,22 @@ function doGet(e) {
                 showToast('ត្រូវរក្សាទុកយ៉ាងតិច ១ ឆ្នាំសិក្សា!', 'error');
                 return;
             }
-            document.getElementById('confirmMessage').textContent = `តើអ្នកពិតជាចង់លុបឆ្នាំសិក្សា "${yrLabel}" និងទិន្នន័យទាំងអស់ក្នុងឆ្នាំនេះមែនទេ?`;
-            document.getElementById('confirmOkBtn').onclick = () => {
-                delete academicYearsData[yrLabel];
-                academicYearsList = academicYearsList.filter(y => y !== yrLabel);
-                if (activeAcademicYear === yrLabel) {
-                    activeAcademicYear = academicYearsList[0];
-                    loadYearSnapshot(activeAcademicYear);
+            confirmActionWithAdminPassword(
+                `តើអ្នកពិតជាចង់លុបឆ្នាំសិក្សា "${yrLabel}" និងទិន្នន័យទាំងអស់ក្នុងឆ្នាំនេះមែនទេ?`,
+                () => {
+                    delete academicYearsData[yrLabel];
+                    academicYearsList = academicYearsList.filter(y => y !== yrLabel);
+                    if (activeAcademicYear === yrLabel) {
+                        activeAcademicYear = academicYearsList[0];
+                        loadYearSnapshot(activeAcademicYear);
+                    }
+                    closeConfirmModal();
+                    renderAll();
+                    renderYearSearchList();
+                    showToast(`បានលុបឆ្នាំសិក្សា "${yrLabel}" រួចរាល់!`, 'info');
+                    triggerAutoSync();
                 }
-                closeConfirmModal();
-                renderAll();
-                renderYearSearchList();
-                showToast(`បានលុបឆ្នាំសិក្សា "${yrLabel}" រួចរាល់!`, 'info');
-                triggerAutoSync();
-            };
-            document.getElementById('confirmModal').classList.remove('hidden');
+            );
         }
 
         function renderYearSearchList() {
@@ -7292,10 +7409,12 @@ function doGet(e) {
             if (tabName === 'table') renderStaffTable();
             if (tabName === 'cmc' && hasScannedData) renderCmcView();
             if (tabName === 'ccc' && hasScannedData) renderCccView();
+            renderSchoolAccessUI();
             maybeRefreshFromSheet(4000);
         }
 
         function unlockYearManually() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចបើកការបញ្ចូលទិន្នន័យសាលាបាន!')) return;
             hasScannedData = true;
             initDefaultCmcClasses();
             initDefaultCccClasses();
@@ -7305,6 +7424,7 @@ function doGet(e) {
         }
 
         function resetCurrentYearToUnscanned() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចសម្អាតទិន្នន័យឆ្នាំសិក្សាបាន!')) return;
             document.getElementById('confirmMessage').textContent = `តើអ្នកពិតជាចង់សម្អាតទិន្នន័យឆ្នាំសិក្សា "${activeAcademicYear}" ដើម្បីស្កេន PDF ឡើងវិញមែនទេ?`;
             document.getElementById('confirmOkBtn').onclick = () => {
                 academicYearsData[activeAcademicYear] = buildEmptyYearPayload(activeAcademicYear);
@@ -7318,6 +7438,7 @@ function doGet(e) {
         }
 
         function saveLocalOcrApiKey() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកំណត់ API Key បាន!')) return;
             const inp = document.getElementById('localOcrApiKeyInput');
             if (!inp) return;
             localOcrApiKey = inp.value.trim();
@@ -7338,6 +7459,7 @@ function doGet(e) {
             if (hasScannedData || Object.keys(cccClasses).length) renderCccView();
             renderStaffTable();
             updateUnscannedGate();
+            renderSchoolAccessUI();
             saveLocalCache();
         }
 
@@ -7504,6 +7626,7 @@ function doGet(e) {
         }
 
         function toggleLogoVisibility(checked) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែការបង្ហាញ Logo សាលាបាន!')) { renderHeader(); return; }
             schoolConfig.showLogo = !!checked;
             renderHeader();
             saveLocalCache();
@@ -7511,6 +7634,7 @@ function doGet(e) {
         }
 
         function toggleMottoVisibility(checked) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែការបង្ហាញបាវចនាបាន!')) { renderHeader(); return; }
             schoolConfig.showMotto = !!checked;
             renderHeader();
             saveLocalCache();
@@ -7518,7 +7642,10 @@ function doGet(e) {
         }
 
         function handleMottoUpload(e) {
-            const f = e.target.files[0]; if (!f) return;
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f) return;
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload រូបបាវចនាបាន!')) return;
             const r = new FileReader();
             r.onload = ev => compressImage(ev.target.result, 480, 260, webp => {
                 uploadCompressedPhotoToDrive(webp, 'motto', url => {
@@ -7530,10 +7657,10 @@ function doGet(e) {
                 showToast('បានបញ្ចូលរូបបាវចនាជោគជ័យ!', 'success');
             });
             r.readAsDataURL(f);
-            e.target.value = '';
         }
 
         function resetMottoImage() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែរូបបាវចនាបាន!')) return;
             schoolConfig.mottoImage = '';
             renderHeader();
             saveLocalCache();
@@ -7549,6 +7676,7 @@ function doGet(e) {
         }
 
         function openHeaderEditModal() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែក្បាលបេនន័រ ឡូហ្គោ និងផ្ទៃខាងក្រោយបាន!')) return;
             document.getElementById('cfgDepartment').value = schoolConfig.department || '';
             document.getElementById('cfgOffice').value = schoolConfig.office || '';
             document.getElementById('cfgSchool').value = schoolConfig.school || '';
@@ -7578,7 +7706,9 @@ function doGet(e) {
         }
 
         function handleLogoUpload(e) {
-            const f = e.target.files[0]; if (!f) return;
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f || !requireAdminForEdit()) return;
             const r = new FileReader();
             r.onload = ev => compressImage(ev.target.result, 240, 240, webp => {
                 uploadCompressedPhotoToDrive(webp, 'school_logo', url => {
@@ -7590,10 +7720,10 @@ function doGet(e) {
                 showToast('បានប្តូរឡូហ្គោសាលាជោគជ័យ!', 'success');
             });
             r.readAsDataURL(f);
-            e.target.value = '';
         }
 
         function resetLogo() {
+            if (!requireAdminForEdit()) return;
             schoolConfig.logo = '';
             renderHeader();
             saveLocalCache();
@@ -7602,6 +7732,7 @@ function doGet(e) {
         }
 
         function selectBgPreset(preset) {
+            if (!requireAdminForEdit()) return;
             schoolConfig.bgType = 'preset';
             schoolConfig.bgPreset = preset;
             schoolConfig.bgCustomized = true;
@@ -7611,6 +7742,7 @@ function doGet(e) {
         }
 
         function selectBgCustomColor(color) {
+            if (!requireAdminForEdit()) return;
             schoolConfig.bgType = 'color';
             schoolConfig.bgColor = color;
             schoolConfig.bgCustomized = true;
@@ -7620,6 +7752,7 @@ function doGet(e) {
         }
 
         function resetBannerBackground() {
+            if (!requireAdminForEdit()) return;
             schoolConfig.bgType = 'preset';
             schoolConfig.bgPreset = 'classic';
             schoolConfig.bgColor = '#fffdf5';
@@ -7634,7 +7767,9 @@ function doGet(e) {
         }
 
         function handleBgImageUpload(e) {
-            const f = e.target.files[0]; if (!f) return;
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f || !requireAdminForEdit()) return;
             const r = new FileReader();
             r.onload = ev => compressImage(ev.target.result, 480, 480, webp => {
                 uploadCompressedPhotoToDrive(webp, 'banner_bg', url => {
@@ -7647,7 +7782,6 @@ function doGet(e) {
                 showToast('បានប្តូររូបផ្ទៃខាងក្រោយបេនន័រជោគជ័យ!', 'success');
             });
             r.readAsDataURL(f);
-            e.target.value = '';
         }
 
         // ==================== TEACHER GRADE SORTING (ទី១ -> ទី៦) ====================
@@ -7964,6 +8098,7 @@ function doGet(e) {
         }
 
         function openAddStatsRowModal() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចបន្ថែម ឬកែស្ថិតិសាលាបាន!')) return;
             document.getElementById('editStatsIndex').value = '-1';
             document.getElementById('stYear').value = activeAcademicYear;
             document.getElementById('stBuildings').value = 2;
@@ -7974,6 +8109,7 @@ function doGet(e) {
         }
 
         function openEditStatsRowModal(idx) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែសម្រួលស្ថិតិសាលាបាន!')) return;
             const r = schoolStats[idx]; if (!r) return;
             document.getElementById('editStatsIndex').value = String(idx);
             document.getElementById('stYear').value = r.year || '';
@@ -7990,6 +8126,7 @@ function doGet(e) {
 
         function saveStatsRow(e) {
             e.preventDefault();
+            if (!requireAdminForEdit()) return;
             const idx = parseInt(document.getElementById('editStatsIndex').value, 10);
             const grades = {};
             GRADE_KEYS.forEach(g => {
@@ -8023,6 +8160,7 @@ function doGet(e) {
         }
 
         function deleteStatsRow() {
+            if (!requireAdminForEdit()) return;
             const idx = parseInt(document.getElementById('editStatsIndex').value, 10);
             if (idx < 0 || idx >= schoolStats.length) return;
             schoolStats.splice(idx, 1);
@@ -8034,6 +8172,7 @@ function doGet(e) {
         }
 
         function pullCurrentYearStatsFromStaff() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចទាញស្ថិតិមកកែប្រែបាន!')) return;
             const row = computeStatsFromStaffList(activeAcademicYear || '២០២៥-២០២៦', 2, 10);
             const idx = schoolStats.findIndex(r => r.year === row.year);
             if (idx >= 0) schoolStats[idx] = row; else schoolStats.push(row);
@@ -8045,6 +8184,11 @@ function doGet(e) {
 
         // ==================== TAB 1D: DUTY ALLOCATION TABLE ====================
         function updateDutyYear(val) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែឆ្នាំសិក្សាបំណែងចែកភារកិច្ចបាន!')) {
+                const inp = document.getElementById('dutyYearInput');
+                if (inp) inp.value = schoolConfig.dutyYear || activeAcademicYear;
+                return;
+            }
             schoolConfig.dutyYear = val;
             document.getElementById('dutyTitleYear').textContent = val;
             saveLocalCache();
@@ -8137,6 +8281,7 @@ function doGet(e) {
         }
 
         function openDutyEditModal(staffId) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែបំណែងចែកភារកិច្ចបាន!')) return;
             const s = staffList.find(x => x.id === staffId); if (!s) return;
             document.getElementById('dutyEditStaffId').value = s.id;
             document.getElementById('dutyModalTitle').innerHTML = `<i class="fa-solid fa-clipboard-list"></i> កែភារកិច្ច៖ ${escapeHtml(s.name)}`;
@@ -8155,6 +8300,7 @@ function doGet(e) {
         function closeDutyEditModal() { document.getElementById('dutyEditModal').classList.add('hidden'); }
         function saveDutyEditForm(e) {
             e.preventDefault();
+            if (!requireAdminForEdit()) return;
             const id = document.getElementById('dutyEditStaffId').value;
             const s = staffList.find(x => x.id === id); if (!s) return;
             s.className = document.getElementById('dShift1Class').value.trim();
@@ -8225,6 +8371,7 @@ function doGet(e) {
         }
 
         function openHealthMemberModal(idx) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែគណៈកម្មការសុខភាពបាន!')) return;
             const m = healthCommittee[idx]; if (!m) return;
             document.getElementById('editHealthIndex').value = String(idx);
             document.getElementById('healthModalTitle').innerHTML = `<i class="fa-solid fa-heart-pulse text-amber-300"></i> កែសម្រួល៖ ${escapeHtml(m.role)}`;
@@ -8249,7 +8396,9 @@ function doGet(e) {
             else { p.src = ''; p.classList.add('hidden'); ph.classList.remove('hidden'); cl.classList.add('hidden'); }
         }
         function handleHealthPhotoUpload(e) {
-            const f = e.target.files[0]; if (!f) return;
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f || !requireAdminForEdit()) return;
             const r = new FileReader();
             r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
                 uploadCompressedPhotoToDrive(webp, 'health', (url, prevVal) => {
@@ -8261,11 +8410,11 @@ function doGet(e) {
                 });
             });
             r.readAsDataURL(f);
-            e.target.value = '';
         }
         function clearHealthModalPhoto() { currentHealthPhoto = ''; updateHealthPhotoUI(); }
         function saveHealthMember(e) {
             e.preventDefault();
+            if (!requireAdminForEdit()) return;
             const idx = parseInt(document.getElementById('editHealthIndex').value, 10);
             if (idx < 0 || idx >= healthCommittee.length) return;
             healthCommittee[idx] = {
@@ -8280,6 +8429,7 @@ function doGet(e) {
             triggerAutoSync();
         }
         function autoFillHealthFromStaff() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចទាញឈ្មោះគណៈកម្មការសុខភាពបាន!')) return;
             healthCommittee = buildDefaultHealthCommittee();
             renderHealthCommittee();
             saveLocalCache();
@@ -8289,6 +8439,13 @@ function doGet(e) {
 
         // ==================== TAB 1F: SMC (គ.គ.ស) STRUCTURE & VOTING ====================
         function changeSmcCandidateCount(val) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែចំនួនសមាជិក គ.គ.ស បាន!')) {
+                const sel1 = document.getElementById('smcCandidateCountSelect');
+                const sel2 = document.getElementById('smcModalCountSelect');
+                if (sel1) sel1.value = String(smcCandidateCount);
+                if (sel2) sel2.value = String(smcCandidateCount);
+                return;
+            }
             smcCandidateCount = Math.max(5, parseInt(val, 10) || 11);
             const sel1 = document.getElementById('smcCandidateCountSelect');
             const sel2 = document.getElementById('smcModalCountSelect');
@@ -8520,6 +8677,7 @@ function doGet(e) {
         }
 
         function syncSmcAdminDocsFromMembers(silent = false) {
+            if (!silent && !requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចធ្វើបច្ចុប្បន្នភាពឯកសារ គ.គ.ស បាន!')) return;
             ensureSmcAdminDocs();
             const rows = buildSmcAdminRows();
             const yearLabel = `ឆ្នាំសិក្សា ${activeAcademicYear || '២០២៥-២០២៦'}`;
@@ -8588,8 +8746,10 @@ function doGet(e) {
             document.getElementById('smcMinSigRightRole').textContent = m.sigRightRole || 'លេខាធិការ';
             document.getElementById('smcMinSigRightName').textContent = m.sigRightName || '';
 
+            const smcCanEdit = isSheetAdminUnlocked();
+            const ceAttr = smcCanEdit ? 'true' : 'false';
             partList.innerHTML = (m.participants || []).map((line, idx) => `
-                <p contenteditable="true" onblur="updateSmcMinuteParticipant(${idx}, this.innerText)" class="cmc-editable px-1 outline-none">${escapeHtml(line)}</p>
+                <p contenteditable="${ceAttr}" onblur="updateSmcMinuteParticipant(${idx}, this.innerText)" class="cmc-editable px-1 outline-none">${escapeHtml(line)}</p>
             `).join('');
 
             // Render Decision
@@ -8614,22 +8774,25 @@ function doGet(e) {
                 <tr>
                     <td class="py-1.5 pr-2 text-right font-bold w-10">${toKhmerDigits(idx + 1)}.</td>
                     <td class="py-1.5 px-2">
-                        <div contenteditable="true" onblur="updateSmcDecisionRowField(${idx}, 'name', this.innerText)" class="cmc-editable px-1 font-medium outline-none">${escapeHtml(row.name)}</div>
+                        <div contenteditable="${ceAttr}" onblur="updateSmcDecisionRowField(${idx}, 'name', this.innerText)" class="cmc-editable px-1 font-medium outline-none">${escapeHtml(row.name)}</div>
                     </td>
                     <td class="py-1.5 pl-4 w-36 font-bold text-slate-900">
-                        <div contenteditable="true" onblur="updateSmcDecisionRowField(${idx}, 'role', this.innerText)" class="cmc-editable px-1 outline-none">${escapeHtml(row.role)}</div>
+                        <div contenteditable="${ceAttr}" onblur="updateSmcDecisionRowField(${idx}, 'role', this.innerText)" class="cmc-editable px-1 outline-none">${escapeHtml(row.role)}</div>
                     </td>
                 </tr>
             `).join('');
+            renderSchoolAccessUI();
         }
 
         function updateSmcMinutesField(field, val) {
+            if (!isSheetAdminUnlocked()) return;
             ensureSmcAdminDocs();
             smcAdminDocs.minutes[field] = val.trim();
             saveLocalCache();
             triggerAutoSync();
         }
         function updateSmcMinuteParticipant(idx, val) {
+            if (!isSheetAdminUnlocked()) return;
             ensureSmcAdminDocs();
             if (!Array.isArray(smcAdminDocs.minutes.participants)) return;
             smcAdminDocs.minutes.participants[idx] = val.trim();
@@ -8637,12 +8800,14 @@ function doGet(e) {
             triggerAutoSync();
         }
         function updateSmcDecisionField(field, val) {
+            if (!isSheetAdminUnlocked()) return;
             ensureSmcAdminDocs();
             smcAdminDocs.decision[field] = val.trim();
             saveLocalCache();
             triggerAutoSync();
         }
         function updateSmcDecisionRowField(idx, field, val) {
+            if (!isSheetAdminUnlocked()) return;
             ensureSmcAdminDocs();
             if (!smcAdminDocs.decision.rows[idx]) return;
             smcAdminDocs.decision.rows[idx][field] = val.trim();
@@ -8992,13 +9157,14 @@ function doGet(e) {
         function renderSmcCandidatesEditor() {
             const listEl = document.getElementById('smcCandidatesEditorList');
             if (!listEl) return;
+            const roAttr = isSheetAdminUnlocked() ? '' : 'readonly';
             document.getElementById('smcCandCountLabel').textContent = smcCandidateCount;
             listEl.innerHTML = smcCandidates.map((c, idx) => `
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-full bg-pink-600 text-white font-bold text-xs flex items-center justify-center shrink-0">${toKhmerDigits(idx + 1)}</div>
                     <div class="flex-1 space-y-1">
-                        <input type="text" value="${escapeHtml(c.name)}" onchange="updateSmcCandidate(${idx}, 'name', this.value)" placeholder="ឈ្មោះបេក្ខភាព..." class="w-full px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold">
-                        <input type="text" value="${escapeHtml(c.info)}" onchange="updateSmcCandidate(${idx}, 'info', this.value)" placeholder="តំណាង / តួនាទី..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-600">
+                        <input type="text" ${roAttr} value="${escapeHtml(c.name)}" onchange="updateSmcCandidate(${idx}, 'name', this.value)" placeholder="ឈ្មោះបេក្ខភាព..." class="w-full px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold">
+                        <input type="text" ${roAttr} value="${escapeHtml(c.info)}" onchange="updateSmcCandidate(${idx}, 'info', this.value)" placeholder="តំណាង / តួនាទី..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-600">
                     </div>
                     <div class="text-center px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
                         ${c.votes || 0}<br>សំឡេង
@@ -9008,6 +9174,7 @@ function doGet(e) {
         }
 
         function updateSmcCandidate(idx, field, val) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែបេក្ខភាព គ.គ.ស បាន!')) { renderSmcCandidatesEditor(); return; }
             if (!smcCandidates[idx]) return;
             smcCandidates[idx][field] = val.trim();
             saveLocalCache();
@@ -9015,6 +9182,7 @@ function doGet(e) {
         }
 
         function autoFillSmcCandidatesFromStaff() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែបេក្ខភាព គ.គ.ស បាន!')) return;
             const active = staffList.filter(s => s.status === 'បំរើការងារ');
             smcCandidates = smcCandidates.map((c, i) => ({
                 ...c,
@@ -9053,6 +9221,7 @@ function doGet(e) {
         }
 
         function submitSmcBallot() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចបញ្ចូលសន្លឹកឆ្នោត គ.គ.ស នៅទីនេះបាន!')) return;
             const checked = [...document.querySelectorAll('input[name="smcBallotCheck"]:checked')];
             if (!checked.length) {
                 showToast('សូមធីកជ្រើសរើសបេក្ខភាពយ៉ាងតិច ១ រូប!', 'error');
@@ -9070,6 +9239,7 @@ function doGet(e) {
         }
 
         function resetSmcVotes() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចសម្អាតសំឡេងឆ្នោត គ.គ.ស បាន!')) return;
             smcCandidates.forEach(c => { c.votes = 0; });
             renderSmcBallot();
             renderSmcCandidatesEditor();
@@ -9079,6 +9249,7 @@ function doGet(e) {
         }
 
         function applySmcWinnersToStructure() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចដាក់អ្នកជាប់ឆ្នោតចូល គ.គ.ស បាន!')) return;
             const sorted = [...smcCandidates].sort((a, b) => (+b.votes || 0) - (+a.votes || 0));
             smcCommittee = buildSmcSlotsByCount(smcCandidateCount, smcCommittee).map((slot, i) => ({
                 ...slot,
@@ -12158,9 +12329,9 @@ function doGet(e) {
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${s.status === 'បំរើការងារ' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(s.status)}</span>
                     </td>
                     <td class="p-3 text-center">
-                        <button onclick="openEditStaffModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium">
-                            <i class="fa-solid fa-pen-to-square"></i> កែ
-                        </button>
+                        ${isSheetAdminUnlocked()
+                            ? `<button onclick="openEditStaffModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium"><i class="fa-solid fa-pen-to-square"></i> កែ</button>`
+                            : `<button onclick="openEditStaffModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-500 text-xs font-medium" title="មានតែ Admin ប៉ុណ្ណោះទើបកែបាន"><i class="fa-solid fa-lock"></i> មើល</button>`}
                     </td>
                 </tr>
             `).join('');
@@ -12168,6 +12339,7 @@ function doGet(e) {
 
         // ==================== STAFF ADD/EDIT MODAL & CAMERA ====================
         function openAddStaffModal() {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចបន្ថែមបុគ្គលិកថ្មីបាន!')) return;
             document.getElementById('editStaffId').value = '';
             document.getElementById('staffModalTitle').innerHTML = `<i class="fa-solid fa-user-plus text-amber-300"></i> បន្ថែមបុគ្គលិកថ្មី`;
             document.getElementById('fName').value = '';
@@ -12190,6 +12362,7 @@ function doGet(e) {
         }
 
         function openEditStaffModal(id) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែប្រែព័ត៌មានបុគ្គលិកបាន (គ្រូៗអាចមើលបានតែប៉ុណ្ណោះ)!')) return;
             const s = staffList.find(x => x.id === id); if (!s) return;
             document.getElementById('editStaffId').value = s.id;
             document.getElementById('staffModalTitle').innerHTML = `<i class="fa-solid fa-user-pen text-amber-300"></i> កែសម្រួលព័ត៌មានបុគ្គលិក៖ ${escapeHtml(s.name)}`;
@@ -12428,6 +12601,7 @@ function doGet(e) {
         }
 
         function confirmDeleteStaff() {
+            if (!requireAdminForEdit()) return;
             const id = document.getElementById('editStaffId').value;
             const s = staffList.find(x => x.id === id);
             if (!s) return;
@@ -12445,10 +12619,27 @@ function doGet(e) {
 
         function closeConfirmModal() {
             document.getElementById('confirmModal').classList.add('hidden');
+            const pinWrap = document.getElementById('confirmAdminPinWrap');
+            const pinInp = document.getElementById('confirmAdminPinInput');
+            if (pinWrap) pinWrap.classList.add('hidden');
+            if (pinInp) pinInp.value = '';
         }
 
         // ==================== PDF UPLOAD & SCAN (TEXT + AI OCR FOR SCANNED PDF/IMAGE) ====================
         function setupDragAndDrop() {
+            // Prevent file chooser dialog on school-wide Upload Excel / Upload Motto when non-Admin
+            document.addEventListener('click', ev => {
+                if (isSheetAdminUnlocked()) return;
+                const fileLbl = ev.target && ev.target.closest && ev.target.closest(
+                    '#unscannedGateBanner label, #tab-chart label, #tab-schoolStruct label, #tab-schoolStats label, #tab-duty label, #tab-health label, #tab-smc label, #tab-table label, #tab-pdf label'
+                );
+                if (fileLbl && fileLbl.querySelector('input[type="file"]')) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload ឯកសារបាន!');
+                }
+            }, true);
+
             const zone = document.getElementById('pdfDropZone');
             if (!zone) return;
             ['dragenter','dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('bg-blue-100'); }));
@@ -12658,6 +12849,7 @@ function doGet(e) {
         }
 
         async function scanPdfFile(file) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចស្កេន PDF បាន!')) return;
             const status = document.getElementById('pdfScanStatus');
             const thumbs = document.getElementById('pdfPreviewThumbs');
             status.className = 'rounded-xl p-4 text-left text-xs sm:text-sm bg-blue-50 border border-blue-200 text-blue-800';
@@ -12816,6 +13008,10 @@ function doGet(e) {
             try { localStorage.setItem('talo_sheet_admin_unlocked', '1'); } catch (e) {}
             if (inp) inp.value = '';
             renderSheetModalState();
+            renderSchoolAccessUI();
+            if (typeof renderStaffTable === 'function') renderStaffTable();
+            if (typeof renderSmcAdminDocs === 'function') renderSmcAdminDocs();
+            if (typeof renderSmcCandidatesEditor === 'function') renderSmcCandidatesEditor();
             if (typeof renderCccView === 'function') renderCccView();
             if (typeof renderCmcView === 'function') renderCmcView();
             showToast('បានចូល Admin ដោយជោគជ័យ!', 'success');
@@ -12825,6 +13021,10 @@ function doGet(e) {
             isSheetAdminAuth = false;
             try { localStorage.removeItem('talo_sheet_admin_unlocked'); } catch (e) {}
             renderSheetModalState();
+            renderSchoolAccessUI();
+            if (typeof renderStaffTable === 'function') renderStaffTable();
+            if (typeof renderSmcAdminDocs === 'function') renderSmcAdminDocs();
+            if (typeof renderSmcCandidatesEditor === 'function') renderSmcCandidatesEditor();
             if (typeof renderCccView === 'function') renderCccView();
             if (typeof renderCmcView === 'function') renderCmcView();
             showToast('បានចាក់សោ Admin វិញរួចរាល់!', 'info');
@@ -13222,6 +13422,7 @@ function doGet(e) {
 
         // ==================== SMC MEMBER MODAL & VOTE STATUS HELPERS ====================
         function openSmcMemberModal(idx) {
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាចកែរចនាសម្ព័ន្ធ គ.គ.ស បាន!')) return;
             const m = smcCommittee[idx]; if (!m) return;
             document.getElementById('editSmcIndex').value = String(idx);
             document.getElementById('smcModalTitle').innerHTML = `<i class="fa-solid fa-people-group text-amber-200"></i> បំពេញព័ត៌មាន៖ ${escapeHtml(m.role)}`;
@@ -13248,7 +13449,9 @@ function doGet(e) {
             else { p.src = ''; p.classList.add('hidden'); ph.classList.remove('hidden'); cl.classList.add('hidden'); }
         }
         function handleSmcPhotoUpload(e) {
-            const f = e.target.files[0]; if (!f) return;
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f || !requireAdminForEdit()) return;
             const r = new FileReader();
             r.onload = ev => compressImage(ev.target.result, 320, 400, webp => {
                 uploadCompressedPhotoToDrive(webp, 'smc', (url, prevVal) => {
@@ -13260,11 +13463,11 @@ function doGet(e) {
                 });
             });
             r.readAsDataURL(f);
-            e.target.value = '';
         }
         function clearSmcModalPhoto() { currentSmcPhoto = ''; updateSmcPhotoUI(); }
         function saveSmcMember(e) {
             e.preventDefault();
+            if (!requireAdminForEdit()) return;
             const idx = parseInt(document.getElementById('editSmcIndex').value, 10);
             if (idx < 0 || idx >= smcCommittee.length) return;
             smcCommittee[idx] = {
@@ -13406,6 +13609,7 @@ function doGet(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
             if (!file) return;
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload Excel បញ្ជីបុគ្គលិកបាន!')) return;
             if (!window.XLSX) {
                 showToast('មិនអាចផ្ទុកបណ្ណាល័យអាន Excel បានទេ!', 'error');
                 return;
@@ -13501,6 +13705,7 @@ function doGet(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
             if (!file || !window.XLSX) return;
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload Excel ស្ថិតិសាលាបាន!')) return;
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
@@ -13572,6 +13777,7 @@ function doGet(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
             if (!file || !window.XLSX) return;
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload Excel បំណែងចែកភារកិច្ចបាន!')) return;
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
@@ -13638,6 +13844,7 @@ function doGet(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
             if (!file || !window.XLSX) return;
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload Excel គណៈកម្មការសុខភាពបាន!')) return;
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
@@ -13684,6 +13891,7 @@ function doGet(e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
             if (!file || !window.XLSX) return;
+            if (!requireAdminForEdit('មានតែ Admin ប៉ុណ្ណោះដែលអាច Upload Excel គ.គ.ស បាន!')) return;
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
